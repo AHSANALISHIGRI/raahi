@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Browse Gigs — RaahiBazar</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .gigs-layout { display: grid; grid-template-columns: 280px 1fr; gap: 28px; max-width: 1200px; margin: 0 auto; padding: 40px 52px; }
+    .sidebar { position: sticky; top: 180px; align-self: start; }
+    .sidebar-card { background: var(--white); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 22px; margin-bottom: 16px; }
+    .sidebar-title { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: var(--ink2); margin-bottom: 14px; }
+    .filter-option { display: flex; align-items: center; gap: 10px; padding: 7px 0; cursor: pointer; border-bottom: 0.5px solid var(--border); }
+    .filter-option:last-child { border-bottom: none; }
+    .filter-option input { accent-color: var(--peak); width: 15px; height: 15px; flex-shrink: 0; }
+    .filter-option label { font-size: 13.5px; color: var(--ink2); cursor: pointer; flex: 1; }
+    .filter-option span { font-size: 12px; color: var(--ink3); }
+    .price-range { display: flex; gap: 10px; }
+    .price-input { flex: 1; padding: 8px 12px; border: 0.5px solid var(--border2); border-radius: var(--radius-sm); font-size: 13px; font-family: 'Outfit', sans-serif; color: var(--ink); background: var(--white); }
+    .price-input:focus { outline: none; border-color: var(--peak); }
+    .rating-stars { display: flex; flex-direction: column; gap: 8px; }
+    .rating-option { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 5px 0; }
+    .rating-option input { accent-color: var(--gold); }
+    .rating-option label { font-size: 13px; color: var(--ink2); cursor: pointer; display: flex; align-items: center; gap: 4px; }
+    .gigs-main {}
+    .gigs-topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+    .gigs-count { font-size: 14px; color: var(--ink3); }
+    .gigs-count strong { color: var(--ink); }
+    .sort-select { padding: 8px 14px; border: 0.5px solid var(--border2); border-radius: var(--radius-sm); font-size: 13.5px; color: var(--ink2); background: white; font-family: 'Outfit', sans-serif; cursor: pointer; }
+    .gigs-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+    .pagination { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 40px; }
+    .page-btn { width: 38px; height: 38px; border-radius: 8px; border: 0.5px solid var(--border2); background: white; font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; font-family: 'Outfit', sans-serif; color: var(--ink2); }
+    .page-btn:hover, .page-btn.active { background: var(--peak); color: white; border-color: var(--peak); }
+    .active-filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .filter-tag { display: flex; align-items: center; gap: 6px; padding: 5px 12px; background: rgba(27,77,126,0.08); color: var(--peak); border-radius: 20px; font-size: 12.5px; font-weight: 500; }
+    .filter-tag button { background: none; border: none; cursor: pointer; color: var(--peak); font-size: 14px; line-height: 1; padding: 0; }
+    @media(max-width:900px){ .gigs-layout { grid-template-columns:1fr; padding:24px; } .sidebar { position:static; display:flex; flex-wrap:wrap; gap:12px; } .sidebar-card { flex:1; min-width:200px; } .gigs-list { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+
+<nav class="nav">
+  <a href="index.html" class="nav-logo">
+    <div class="nav-logo-icon">🌍</div>
+    Raahi<span>Bazar</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="services.html">Services</a></li>
+    <li><a href="gigs.html" class="active">Browse Gigs</a></li>
+    <li><a href="index.html#how">How It Works</a></li>
+    <li><a href="provider.html">For Providers</a></li>
+  </ul>
+  <div class="nav-actions">
+    <a href="login.html" class="btn-ghost">Log In</a>
+    <a href="register.html" class="btn-primary">Join Free →</a>
+  </div>
+  <div class="nav-toggle">
+    <span></span><span></span><span></span>
+  </div>
+</nav>
+
+<div class="mobile-menu">
+  <a href="index.html">🏠 Home</a>
+  <a href="services.html">🗂️ Services</a>
+  <a href="gigs.html">🔍 Browse Gigs</a>
+  <a href="provider.html">🤝 For Providers</a>
+  <div class="mobile-menu-actions">
+    <a href="login.html" class="btn-ghost" style="justify-content:center">Log In</a>
+    <a href="register.html" class="btn-primary" style="justify-content:center">Join Free →</a>
+  </div>
+</div>
+
+<!-- PAGE HEADER -->
+<div class="page-header">
+  <div class="breadcrumb"><a href="index.html">Home</a> › Browse Gigs</div>
+  <h1>Browse All Gigs</h1>
+  <p>12,000+ verified services across 50+ countries — ranked by real reviews</p>
+</div>
+
+<!-- FILTER BAR -->
+<div class="filter-bar">
+  <button class="stab active">All</button>
+  <button class="stab">🏨 Hotels</button>
+  <button class="stab">🧭 Guides</button>
+  <button class="stab">🚙 Transport</button>
+  <button class="stab">🏡 Home Stays</button>
+  <button class="stab">🔧 Workers</button>
+  <button class="stab">🍲 Food</button>
+  <button class="stab">📷 Photography</button>
+  <button class="stab">✈️ Packages</button>
+</div>
+
+<!-- MAIN LAYOUT -->
+<div class="gigs-layout">
+
+  <!-- SIDEBAR FILTERS -->
+  <div class="sidebar">
+    <div class="sidebar-card">
+      <div class="sidebar-title">Country / Region</div>
+      <div class="filter-option"><input type="checkbox" id="c-all" checked><label for="c-all">All Countries</label></div>
+      <div class="filter-option"><input type="checkbox" id="c-pk"><label for="c-pk">🇵🇰 Pakistan</label><span>4,200</span></div>
+      <div class="filter-option"><input type="checkbox" id="c-tr"><label for="c-tr">🇹🇷 Turkey</label><span>1,800</span></div>
+      <div class="filter-option"><input type="checkbox" id="c-ae"><label for="c-ae">🇦🇪 UAE</label><span>1,400</span></div>
+      <div class="filter-option"><input type="checkbox" id="c-sa"><label for="c-sa">🇸🇦 Saudi Arabia</label><span>980</span></div>
+      <div class="filter-option"><input type="checkbox" id="c-gb"><label for="c-gb">🇬🇧 United Kingdom</label><span>760</span></div>
+      <div class="filter-option"><input type="checkbox" id="c-my"><label for="c-my">🇲🇾 Malaysia</label><span>640</span></div>
+    </div>
+
+    <div class="sidebar-card">
+      <div class="sidebar-title">Price Range (USD)</div>
+      <div class="price-range">
+        <input class="price-input" type="number" placeholder="Min $" min="0">
+        <input class="price-input" type="number" placeholder="Max $" min="0">
+      </div>
+    </div>
+
+    <div class="sidebar-card">
+      <div class="sidebar-title">Minimum Rating</div>
+      <div class="rating-stars">
+        <div class="rating-option"><input type="radio" name="rating" id="r-any" checked><label for="r-any">Any rating</label></div>
+        <div class="rating-option"><input type="radio" name="rating" id="r4"><label for="r4">⭐⭐⭐⭐ 4+ stars</label></div>
+        <div class="rating-option"><input type="radio" name="rating" id="r45"><label for="r45">⭐⭐⭐⭐ 4.5+ stars</label></div>
+        <div class="rating-option"><input type="radio" name="rating" id="r5"><label for="r5">⭐⭐⭐⭐⭐ 5 stars only</label></div>
+      </div>
+    </div>
+
+    <div class="sidebar-card">
+      <div class="sidebar-title">Availability</div>
+      <div class="filter-option"><input type="checkbox" id="avail"><label for="avail">Available this week</label></div>
+      <div class="filter-option"><input type="checkbox" id="instant"><label for="instant">Instant booking</label></div>
+      <div class="filter-option"><input type="checkbox" id="verified"><label for="verified">Verified only</label></div>
+    </div>
+
+    <button class="btn-peak" style="width:100%;justify-content:center;padding:12px">Apply Filters</button>
+    <button class="btn-ghost" style="width:100%;justify-content:center;padding:12px;margin-top:8px">Clear All</button>
+  </div>
+
+  <!-- GIGS MAIN -->
+  <div class="gigs-main">
+    <div class="active-filters">
+      <div class="filter-tag">🌍 Worldwide <button>×</button></div>
+      <div class="filter-tag">All Categories <button>×</button></div>
+      <div class="filter-tag">Any Rating <button>×</button></div>
+    </div>
+    <div class="gigs-topbar">
+      <div class="gigs-count">Showing <strong>12,847 gigs</strong></div>
+      <select class="sort-select">
+        <option>Sort: Best Ranked</option>
+        <option>Sort: Price Low to High</option>
+        <option>Sort: Price High to Low</option>
+        <option>Sort: Most Reviews</option>
+        <option>Sort: Newest</option>
+      </select>
+    </div>
+
+    <div class="gigs-list">
+
+      <a href="gig-detail.html" class="gig-card">
+        <div class="gig-img-placeholder" style="background:linear-gradient(135deg,#1b4d7e,#2e6e45)">🏨
+          <div class="gig-img-badge">🇹🇷 Turkey</div>
+          <div class="gig-img-rank">1</div>
+        </div>
+        <div class="gig-body">
+          <div class="gig-meta"><span class="gig-category">Hotel</span><span class="gig-location">📍 Istanbul</span></div>
+          <div class="gig-name">Bosphorus Grand Hotel — City View</div>
+          <div class="gig-desc">Stunning Bosphorus views, rooftop restaurant, hammam spa.</div>
+          <div class="gig-footer">
+            <div class="gig-stars"><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star-count">4.9 (841)</span></div>
+            <div class="gig-price"><span class="gp-val">$85</span><span class="gp-unit">/night</span></div>
+          </div>
+        </div>
+      </a>
+
+      <a href="gig-detail.html" class="gig-card">
+        <div class="gig-img-placeholder" style="background:linear-gradient(135deg,#c8882a,#1b4d7e)">🧭
+          <div class="gig-img-badge">🇵🇰 Pakistan</div>
+          <div class="gig-img-rank">2</div>
+        </div>
+        <div class="gig-body">
+          <div class="gig-meta"><span class="gig-category">Guide</span><span class="gig-location">📍 Gilgit-Baltistan</span></div>
+          <div class="gig-name">K2 Base Camp Trek — 7 Day Guided</div>
+          <div class="gig-desc">Expert guide, all camping gear, meals and safety equipment.</div>
+          <div class="gig-footer">
+            <div class="gig-stars"><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star-count">4.9 (512)</span></div>
+            <div class="gig-price"><span class="gp-val">$25</span><span class="gp-unit">/day</span></div>
+          </div>
+        </div>
+      </a>
+
+      <a href="gig-detail.html" class="gig-card">
+        <div class="gig-img-placeholder" style="background:linear-gradient(135deg,#2e6e45,#1b4d7e)">🚙
+          <div class="gig-img-badge">🇦🇪 UAE</div>
+          <div class="gig-img-rank">3</div>
+        </div>
+        <div class="gig-body">
+          <div class="gig-meta"><span class="gig-category">Transport</span><span class="gig-location">📍 Dubai</span></div>
+          <div class="gig-name">Dubai Airport VIP Transfer — Mercedes</div>
+          <div class="gig-desc">Professional chauffeur, flight tracking, meet & greet.</div>
+          <div class="gig-footer">
+            <div class="gig-stars"><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star-count">4.8 (698)</span></div>
+            <div class="gig-price"><span class="gp-val">$60</span><span class="gp-unit">/trip</span></div>
+          </div>
+        </div>
+      </a>
+
+      <a href="gig-detail.html" class="gig-card">
+        <div class="gig-img-placeholder" style="background:linear-gradient(135deg,#7e3a1b,#c8882a)">🏡
+          <div class="gig-img-badge">🇲🇾 Malaysia</div>
+          <div class="gig-img-rank">4</div>
+        </div>
+        <div class="gig-body">
+          <div class="gig-meta"><span class="gig-category">Home Stay</span><span class="gig-location">📍 Kuala Lumpur</span></div>
+          <div class="gig-name">Traditional Malay Home Stay — Family</div>
+          <div class="gig-desc">Authentic Malay culture, home-cooked meals, city center location.</div>
+          <div class="gig-footer">
+            <div class="gig-stars"><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star-count">4.8 (445)</span></div>
+            <div class="gig-price"><span class="gp-val">$35</span><span class="gp-unit">/night</span></div>
+          </div>
+        </div>
+      </a>
+
+      <a href="gig-detail.html" class="gig-card">
+        <div class="gig-img-placeholder" style="background:linear-gradient(135deg,#1b4d7e,#c8882a)">⚡
+          <div class="gig-img-badge">🇵🇰 Pakistan</div>
+          <div class="gig-img-rank">5</div>
+        </div>
+        <div class="gig-body">
+          <div class="gig-meta"><span class="gig-category">Local Service</span><span class="gig-location">📍 Islamabad</span></div>
+          <div class="gig-name">Hassan Ali — Certified Electrician</div>
+          <div class="gig-desc">Certified electrician for homes and offices. Same-day service available.</div>
+          <div class="gig-footer">
+            <div class="gig-stars"><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star-count">4.8 (324)</span></div>
+            <div class="gig-price"><span class="gp-val">$6</span><span class="gp-unit">/hour</span></div>
+          </div>
+        </div>
+      </a>
+
+      <a href="gig-detail.html" class="gig-card">
+        <div class="gig-img-placeholder" style="background:linear-gradient(135deg,#2e6e45,#c8882a)">🍲
+          <div class="gig-img-badge">🇲🇾 Malaysia</div>
+          <div class="gig-img-rank">6</div>
+        </div>
+        <div class="gig-body">
+          <div class="gig-meta"><span class="gig-category">Home Cook</span><span class="gig-location">📍 Kuala Lumpur</span></div>
+          <div class="gig-name">Fatima's Home Kitchen — Traditional Meals</div>
+          <div class="gig-desc">Authentic Malaysian and Pakistani dishes. Catering for events welcome.</div>
+          <div class="gig-footer">
+            <div class="gig-stars"><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star-count">4.7 (289)</span></div>
+            <div class="gig-price"><span class="gp-val">$30</span><span class="gp-unit">/meal</span></div>
+          </div>
+        </div>
+      </a>
+
+    </div><!-- end gigs-list -->
+
+    <div class="pagination">
+      <button class="page-btn">←</button>
+      <button class="page-btn active">1</button>
+      <button class="page-btn">2</button>
+      <button class="page-btn">3</button>
+      <button class="page-btn">...</button>
+      <button class="page-btn">48</button>
+      <button class="page-btn">→</button>
+    </div>
+
+  </div><!-- end gigs-main -->
+</div><!-- end layout -->
+
+<footer>
+  <div class="footer-bottom" style="border-top:none;padding-top:0">
+    <div class="footer-copy">© 2026 RaahiBazar · All rights reserved · Made with pride in Pakistan 🇵🇰</div>
+    <div class="footer-flags">🇵🇰 🇹🇷 🇦🇪 🇬🇧 🇫🇷 🇲🇾 🇸🇦 🇪🇬</div>
+  </div>
+</footer>
+
+<script src="js/main.js"></script>
+</body>
+</html>

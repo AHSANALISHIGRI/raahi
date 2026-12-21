@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="js/auth-session.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Group Travel — RaahiBazar</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+    --ink:#0f0d0b;--ink2:#2e2720;--ink3:#6b5f55;
+    --cream:#f9f5ef;--warm:#f4f1ec;--border:rgba(15,13,11,.08);
+    --peak:#1b4d7e;--gold:#c8882a;--moss:#2e6e45;--rose:#a03c32;
+    --dark:#0b1829;--radius:12px;--shadow:0 4px 24px rgba(15,13,11,.08);
+}
+html{scroll-behavior:smooth}
+body{font-family:'Outfit',sans-serif;background:#fff;color:var(--ink);overflow-x:hidden}
+
+/* NAV */
+.nav{position:fixed;top:0;left:0;right:0;z-index:1000;height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 48px;background:rgba(255,255,255,.95);backdrop-filter:blur(20px);border-bottom:.5px solid var(--border)}
+.nav-logo{font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:700;color:var(--peak);text-decoration:none}
+.nav-logo span{color:var(--gold)}
+.nav-right{display:flex;gap:8px;align-items:center}
+.btn-ghost{padding:8px 18px;border:1.5px solid var(--border);border-radius:9px;font-size:13.5px;color:var(--ink2);text-decoration:none;font-family:'Outfit',sans-serif;cursor:pointer;background:transparent;transition:all .2s}
+.btn-ghost:hover{border-color:var(--peak);color:var(--peak)}
+.btn-primary{padding:9px 20px;background:var(--peak);color:#fff;border:none;border-radius:9px;font-size:13.5px;font-weight:500;text-decoration:none;font-family:'Outfit',sans-serif;cursor:pointer;transition:all .2s}
+.btn-gold{padding:9px 20px;background:var(--gold);color:#fff;border:none;border-radius:9px;font-size:13.5px;font-weight:500;text-decoration:none;font-family:'Outfit',sans-serif;cursor:pointer;transition:all .2s}
+
+/* HERO */
+.hero{background:linear-gradient(160deg,#0b1829,#1b4d7e);padding:120px 48px 72px;text-align:center;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg width='40' height='40' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='20' cy='20' r='.4' fill='rgba(255,255,255,.08)'/%3E%3C/svg%3E")}
+.hero-inner{position:relative;z-index:2;max-width:700px;margin:0 auto}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);border:.5px solid rgba(255,255,255,.2);border-radius:20px;padding:6px 16px;font-size:12.5px;color:rgba(255,255,255,.8);margin-bottom:20px}
+.hero-badge-dot{width:6px;height:6px;border-radius:50%;background:#4ade80;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.hero h1{font-family:'Cormorant Garamond',serif;font-size:56px;font-weight:700;color:#fff;letter-spacing:-.5px;margin-bottom:16px;line-height:1.05}
+.hero h1 span{color:var(--gold)}
+.hero p{font-size:17px;color:rgba(255,255,255,.65);margin-bottom:36px;line-height:1.7;font-weight:300}
+.hero-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:48px}
+.hero-stats{display:flex;gap:40px;justify-content:center;flex-wrap:wrap}
+.hero-stat{text-align:center}
+.hero-stat-val{font-family:'Cormorant Garamond',serif;font-size:32px;font-weight:700;color:#fff}
+.hero-stat-label{font-size:13px;color:rgba(255,255,255,.5);margin-top:3px}
+
+/* MAIN */
+.main-wrap{max-width:1300px;margin:0 auto;padding:0 48px}
+
+/* TABS */
+.page-tabs{display:flex;gap:0;border-bottom:.5px solid var(--border);background:#fff;position:sticky;top:64px;z-index:100}
+.ptab{padding:16px 24px;font-size:14px;color:var(--ink3);cursor:pointer;border-bottom:2.5px solid transparent;transition:all .2s;font-family:'Outfit',sans-serif;background:none;border-top:none;border-left:none;border-right:none;font-weight:400}
+.ptab.active{color:var(--peak);border-bottom-color:var(--peak);font-weight:500}
+.ptab:hover{color:var(--ink)}
+
+/* TAB PANELS */
+.tab-panel{display:none;padding:36px 0}
+.tab-panel.active{display:block;animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* SECTION HEADER */
+.sec-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px}
+.sec-title{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:700;color:var(--ink);letter-spacing:-.3px}
+.sec-sub{font-size:13.5px;color:var(--ink3);margin-top:4px}
+
+/* FILTERS */
+.filters-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px}
+.filter-btn{padding:8px 16px;border:.5px solid var(--border);border-radius:20px;font-size:13px;color:var(--ink3);background:#fff;cursor:pointer;font-family:'Outfit',sans-serif;transition:all .2s}
+.filter-btn.active,.filter-btn:hover{border-color:var(--peak);color:var(--peak);background:rgba(27,77,126,.04)}
+.filter-select{padding:8px 14px;border:.5px solid var(--border);border-radius:20px;font-size:13px;color:var(--ink3);background:#fff;cursor:pointer;font-family:'Outfit',sans-serif;outline:none}
+
+/* GROUP CARDS GRID */
+.groups-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:20px}
+
+/* GROUP CARD */
+.group-card{background:#fff;border:.5px solid var(--border);border-radius:16px;overflow:hidden;cursor:pointer;transition:all .25s}
+.group-card:hover{transform:translateY(-3px);box-shadow:0 12px 40px rgba(15,13,11,.1);border-color:rgba(27,77,126,.2)}
+.group-card.full{opacity:.75}
+.gc-header{padding:0;height:140px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.gc-bg{position:absolute;inset:0;opacity:.15}
+.gc-dest-label{font-family:'Cormorant Garamond',serif;font-size:36px;font-weight:700;color:#fff;position:relative;z-index:1;text-shadow:0 2px 8px rgba(0,0,0,.4)}
+.gc-date-badge{position:absolute;top:12px;right:12px;background:rgba(0,0,0,.4);backdrop-filter:blur(8px);color:#fff;font-size:12px;padding:4px 12px;border-radius:20px;font-weight:500}
+.gc-status-badge{position:absolute;top:12px;left:12px;font-size:11.5px;padding:4px 12px;border-radius:20px;font-weight:600}
+.gcb-open{background:rgba(46,110,69,.85);color:#fff}
+.gcb-full{background:rgba(107,95,85,.75);color:#fff}
+.gcb-filling{background:rgba(200,136,42,.85);color:#fff}
+.gc-body{padding:18px}
+.gc-title{font-size:16px;font-weight:600;color:var(--ink);margin-bottom:6px}
+.gc-desc{font-size:13.5px;color:var(--ink3);line-height:1.6;margin-bottom:14px}
+.gc-details{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.gc-detail{background:var(--warm);border-radius:8px;padding:10px 12px}
+.gc-detail-label{font-size:11px;color:var(--ink3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px}
+.gc-detail-val{font-size:13.5px;font-weight:600;color:var(--ink)}
+.gc-members-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.gc-avatars{display:flex}
+.gc-avatar{width:28px;height:28px;border-radius:50%;border:2px solid #fff;margin-left:-8px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff}
+.gc-avatar:first-child{margin-left:0}
+.gc-members-text{font-size:13px;color:var(--ink3)}
+.gc-cost-badge{background:rgba(200,136,42,.1);color:var(--gold);border:.5px solid rgba(200,136,42,.2);padding:5px 12px;border-radius:20px;font-size:13.5px;font-weight:600}
+.gc-includes{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.gc-include-chip{font-size:11.5px;padding:3px 10px;background:rgba(27,77,126,.07);color:var(--peak);border-radius:20px}
+.gc-footer{display:flex;gap:8px}
+.gc-join-btn{flex:1;padding:10px;background:var(--peak);color:#fff;border:none;border-radius:9px;font-size:13.5px;font-weight:500;cursor:pointer;font-family:'Outfit',sans-serif;transition:all .2s}
+.gc-join-btn:hover{background:#133d66}
+.gc-join-btn:disabled{background:#8aaac8;cursor:not-allowed}
+.gc-view-btn{padding:10px 16px;background:var(--warm);border:none;border-radius:9px;font-size:13.5px;color:var(--ink2);cursor:pointer;font-family:'Outfit',sans-serif;transition:all .2s}
+.gc-view-btn:hover{background:#ede9e3}
+
+/* PROGRESS BAR */
+.gc-progress{height:4px;background:var(--warm);border-radius:2px;margin-bottom:14px;overflow:hidden}
+.gc-progress-fill{height:100%;border-radius:2px;background:var(--moss);transition:width .6s ease}
+
+/* CREATE GROUP FORM */
+.create-form{background:#fff;border:.5px solid var(--border);border-radius:16px;padding:32px;max-width:720px;margin:0 auto}
+.create-form h2{font-family:'Cormorant Garamond',serif;font-size:32px;font-weight:700;color:var(--ink);margin-bottom:6px;letter-spacing:-.3px}
+.create-form p{font-size:14px;color:var(--ink3);margin-bottom:28px;line-height:1.6}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.form-group{margin-bottom:18px}
+.form-label{display:block;font-size:13px;font-weight:500;color:var(--ink2);margin-bottom:7px}
+.form-label .req{color:var(--rose)}
+.form-input,.form-select,.form-textarea{width:100%;padding:11px 15px;border:1.5px solid rgba(15,13,11,.12);border-radius:9px;font-size:14px;color:var(--ink);background:#fff;font-family:'Outfit',sans-serif;transition:all .2s;outline:none}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--peak);box-shadow:0 0 0 3px rgba(27,77,126,.06)}
+.form-textarea{resize:vertical;min-height:90px}
+.form-hint{font-size:12px;color:var(--ink3);margin-top:4px}
+
+/* INCLUDES CHECKBOXES */
+.includes-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.include-option{display:flex;align-items:center;gap:8px;padding:10px 12px;border:.5px solid var(--border);border-radius:8px;cursor:pointer;transition:all .2s}
+.include-option.selected{border-color:var(--peak);background:rgba(27,77,126,.04)}
+.include-option input{accent-color:var(--peak)}
+.include-label{font-size:13px;color:var(--ink2)}
+
+/* SPLIT CALCULATOR */
+.split-calc{background:var(--warm);border-radius:12px;padding:20px;margin-top:20px}
+.split-calc h4{font-size:15px;font-weight:600;color:var(--ink);margin-bottom:16px}
+.split-row{display:flex;justify-content:space-between;font-size:13.5px;padding:6px 0;border-bottom:.5px solid var(--border)}
+.split-row:last-child{border-bottom:none;font-weight:600;padding-top:12px;margin-top:6px;font-size:15px}
+.split-label{color:var(--ink3)}
+.split-val{color:var(--ink);font-weight:500}
+.split-total{color:var(--peak);font-family:'Cormorant Garamond',serif;font-size:22px}
+
+/* GROUP DETAIL MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(15,13,11,.5);z-index:2000;align-items:flex-start;justify-content:center;padding:80px 20px 20px;backdrop-filter:blur(4px);overflow-y:auto}
+.modal-overlay.open{display:flex}
+.modal-box{background:#fff;border-radius:16px;max-width:680px;width:100%;margin:auto}
+.modal-head{padding:24px 28px;border-bottom:.5px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-head h3{font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:700;color:var(--ink)}
+.modal-close{width:32px;height:32px;border-radius:50%;border:.5px solid var(--border);background:transparent;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;color:var(--ink3)}
+.modal-body{padding:24px 28px}
+.modal-footer{padding:16px 28px;border-top:.5px solid var(--border);display:flex;gap:10px;justify-content:flex-end}
+.modal-btn-cancel{padding:11px 20px;background:transparent;border:1.5px solid var(--border);color:var(--ink2);border-radius:9px;font-size:14px;cursor:pointer;font-family:'Outfit',sans-serif}
+.modal-btn-join{padding:11px 28px;background:var(--peak);color:#fff;border:none;border-radius:9px;font-size:14px;font-weight:500;cursor:pointer;font-family:'Outfit',sans-serif}
+
+/* MEMBER LIST */
+.member-list{display:flex;flex-direction:column;gap:8px;margin:16px 0}
+.member-item{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--warm);border-radius:10px}
+.member-avatar{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:#fff;flex-shrink:0}
+.member-info{flex:1}
+.member-name{font-size:14px;font-weight:500;color:var(--ink)}
+.member-from{font-size:12.5px;color:var(--ink3);margin-top:2px}
+.member-role{font-size:12px;padding:2px 10px;border-radius:20px;font-weight:500}
+.role-organizer{background:rgba(200,136,42,.1);color:var(--gold)}
+.role-member{background:rgba(27,77,126,.08);color:var(--peak)}
+.member-cost{font-size:14px;font-weight:600;color:var(--peak)}
+
+/* MAP */
+#groupMap{height:220px;border-radius:10px;overflow:hidden;margin:16px 0}
+
+/* ITINERARY PREVIEW */
+.itinerary-preview{margin-top:16px}
+.ip-day{margin-bottom:12px}
+.ip-day-head{font-size:13px;font-weight:600;color:var(--ink3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.ip-day-line{flex:1;height:.5px;background:var(--border)}
+.ip-stop{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--warm);border-radius:8px;margin-bottom:4px;font-size:13.5px}
+.ip-stop-icon{font-size:16px;flex-shrink:0}
+.ip-stop-time{font-size:12px;color:var(--ink3);width:50px;flex-shrink:0}
+.ip-stop-name{flex:1;color:var(--ink);font-weight:500}
+.ip-stop-cost{color:var(--gold);font-weight:600}
+
+/* CHAT PREVIEW */
+.chat-preview{background:var(--warm);border-radius:12px;padding:16px;margin-top:16px}
+.chat-message{display:flex;gap:10px;margin-bottom:12px}
+.chat-message:last-child{margin-bottom:0}
+.chat-avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0}
+.chat-bubble{background:#fff;border-radius:0 10px 10px 10px;padding:10px 14px;max-width:280px;box-shadow:0 1px 4px rgba(15,13,11,.06)}
+.chat-sender{font-size:11.5px;font-weight:600;color:var(--ink3);margin-bottom:3px}
+.chat-text{font-size:13.5px;color:var(--ink);line-height:1.5}
+.chat-time{font-size:11px;color:var(--ink3);margin-top:3px}
+.chat-input-row{display:flex;gap:8px;margin-top:12px}
+.chat-input{flex:1;padding:10px 14px;border:1.5px solid var(--border);border-radius:9px;font-size:13.5px;font-family:'Outfit',sans-serif;outline:none;background:#fff}
+.chat-input:focus{border-color:var(--peak)}
+.chat-send{padding:10px 18px;background:var(--peak);color:#fff;border:none;border-radius:9px;cursor:pointer;font-family:'Outfit',sans-serif;font-size:13.5px}
+
+/* TOAST */
+.toast-wrap{position:fixed;top:80px;right:24px;z-index:3000;display:flex;flex-direction:column;gap:8px}
+.toast{background:#fff;border:.5px solid var(--border);border-radius:9px;padding:12px 18px;box-shadow:var(--shadow);font-size:13.5px;color:var(--ink);max-width:300px}
+.toast.t-success{border-left:3px solid var(--moss)}
+.toast.t-error{border-left:3px solid var(--rose)}
+.toast.t-info{border-left:3px solid var(--peak)}
+
+@media(max-width:768px){
+    .nav{padding:0 20px}
+    .hero{padding:100px 20px 48px}
+    .hero h1{font-size:38px}
+    .main-wrap{padding:0 20px}
+    .groups-grid{grid-template-columns:1fr}
+    .form-grid{grid-template-columns:1fr}
+    .includes-grid{grid-template-columns:repeat(2,1fr)}
+    .hero-stats{gap:24px}
+}
+</style>
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+    if(typeof L === 'undefined') return;
+    var _origMarker  = L.marker.bind(L);
+    var _origSetView = L.Map.prototype.setView;
+    L.marker = function(latlng, options){
+        if(!latlng || !latlng[0] || !latlng[1] || isNaN(latlng[0]) || isNaN(latlng[1])){
+            latlng = [30, 65];
+        }
+        return _origMarker(latlng, options);
+    };
+    L.Map.prototype.setView = function(center, zoom, options){
+        if(!center || isNaN(center[0]) || isNaN(center[1])){
+            center = [30, 65];
+        }
+        return _origSetView.call(this, center, zoom, options);
+    };
+});
+</script>
+</head>
+<body>
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- NAV -->
+<nav class="nav">
+    <a href="index.html" class="nav-logo">Raahi<span>Bazar</span></a>
+    <div class="nav-right">
+        <a href="gigs.html" class="btn-ghost">Browse Gigs</a>
+        <a href="scheduler.html" class="btn-ghost">Schedule Trip</a>
+        <a href="dashboard.html" class="btn-primary">My Account</a>
+    </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+    <div class="hero-inner">
+        <div class="hero-badge"><div class="hero-badge-dot"></div><span id="activeGroups">12</span> groups traveling right now</div>
+        <h1>Travel Together,<br>Save <span>Together</span></h1>
+        <p>Join group trips to your dream destination. Share costs on hotels, transport and guides. Meet fellow travelers and make memories together.</p>
+        <div class="hero-actions">
+            <button class="btn-gold" style="padding:13px 28px;font-size:15px" onclick="showTab('create',null)">Create Group Trip</button>
+            <button class="btn-ghost" style="padding:13px 28px;font-size:15px;color:#fff;border-color:rgba(255,255,255,.3)" onclick="showTab('browse',null)">Browse Open Groups</button>
+        </div>
+        <div class="hero-stats">
+            <div class="hero-stat"><div class="hero-stat-val">60%</div><div class="hero-stat-label">Average cost saving</div></div>
+            <div class="hero-stat"><div class="hero-stat-val" id="totalGroups">24</div><div class="hero-stat-label">Active group trips</div></div>
+            <div class="hero-stat"><div class="hero-stat-val">Auto</div><div class="hero-stat-label">Cost split between members</div></div>
+            <div class="hero-stat"><div class="hero-stat-val">Bus</div><div class="hero-stat-label">Group transport booked</div></div>
+        </div>
+    </div>
+</section>
+
+<!-- TABS -->
+<div style="background:#fff;border-bottom:.5px solid var(--border);position:sticky;top:64px;z-index:100">
+    <div class="main-wrap">
+        <div class="page-tabs" style="border-bottom:none">
+            <button class="ptab active" id="tab-browse-btn" onclick="showTab('browse',this)">Browse Groups</button>
+            <button class="ptab" id="tab-create-btn" onclick="showTab('create',this)">Create Group</button>
+            <button class="ptab" id="tab-mygroups-btn" onclick="showTab('mygroups',this)">My Groups</button>
+            <button class="ptab" id="tab-how-btn" onclick="showTab('how',this)">How It Works</button>
+        </div>
+    </div>
+</div>
+
+<div class="main-wrap">
+
+    <!-- BROWSE TAB -->
+    <div class="tab-panel active" id="tab-browse">
+        <div class="sec-header">
+            <div>
+                <div class="sec-title">Open Group Trips</div>
+                <div class="sec-sub">Join a group going to your destination and split all costs</div>
+            </div>
+            <button class="btn-primary" onclick="showTab('create',null)">+ Create New Group</button>
+        </div>
+        <div class="filters-row">
+            <button class="filter-btn active" onclick="filterGroups('all',this)">All</button>
+            <button class="filter-btn" onclick="filterGroups('open',this)">Open</button>
+            <button class="filter-btn" onclick="filterGroups('filling',this)">Filling Fast</button>
+            <button class="filter-btn" onclick="filterGroups('pakistan',this)">Pakistan</button>
+            <select class="filter-select" id="destFilter" onchange="filterGroups('dest',null)">
+                <option value="">All Destinations</option>
+                <option value="hunza">Hunza Valley</option>
+                <option value="lahore">Lahore</option>
+                <option value="karachi">Karachi</option>
+            </select>
+        </div>
+        <div class="groups-grid" id="groupsGrid"></div>
+    </div>
+
+    <!-- CREATE TAB -->
+    <div class="tab-panel" id="tab-create">
+        <div class="create-form">
+            <h2>Create a Group Trip</h2>
+            <p>Set up your trip, invite friends or let strangers join. RaahiBazar automatically books group-sized services and splits the cost equally between all members.</p>
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label">Trip Name <span class="req">*</span></label>
+                    <input class="form-input" type="text" id="g-name" placeholder="e.g. Friends Hunza Trip 2026">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Destination <span class="req">*</span></label>
+                    <input class="form-input" type="text" id="g-dest" placeholder="e.g. Hunza Valley, Pakistan">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Start Date <span class="req">*</span></label>
+                    <input class="form-input" type="date" id="g-start">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">End Date <span class="req">*</span></label>
+                    <input class="form-input" type="date" id="g-end">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Max Group Size <span class="req">*</span></label>
+                    <select class="form-select" id="g-size">
+                        <option value="4">4 people — Small group</option>
+                        <option value="6">6 people — Medium group</option>
+                        <option value="8" selected>8 people — Large group</option>
+                        <option value="12">12 people — Mini bus</option>
+                        <option value="20">20 people — Bus</option>
+                        <option value="50">50+ people — Coach</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Group Type</label>
+                    <select class="form-select" id="g-type">
+                        <option value="open">Open — Anyone can join</option>
+                        <option value="friends">Friends only — Invite only</option>
+                        <option value="mixed">Mixed — Friends + Open spots</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Trip Description <span class="req">*</span></label>
+                <textarea class="form-textarea" id="g-desc" placeholder="Describe your trip. What will you do? What is included? What kind of travelers are you looking for?"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Budget per Person (PKR)</label>
+                <input class="form-input" type="number" id="g-budget" placeholder="e.g. 42000" oninput="calcSplit()">
+                <div class="form-hint">Approximate budget per person including all services</div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">What is included in group booking?</label>
+                <div class="includes-grid" id="includesGrid">
+                    <label class="include-option selected"><input type="checkbox" checked value="transport" onchange="toggleInclude(this)"><span class="include-label">Transport / Bus</span></label>
+                    <label class="include-option selected"><input type="checkbox" checked value="hotel" onchange="toggleInclude(this)"><span class="include-label">Hotel / Stay</span></label>
+                    <label class="include-option"><input type="checkbox" value="guide" onchange="toggleInclude(this)"><span class="include-label">Tour Guide</span></label>
+                    <label class="include-option"><input type="checkbox" value="food" onchange="toggleInclude(this)"><span class="include-label">Group Meals</span></label>
+                    <label class="include-option"><input type="checkbox" value="photography" onchange="toggleInclude(this)"><span class="include-label">Photography</span></label>
+                    <label class="include-option"><input type="checkbox" value="activities" onchange="toggleInclude(this)"><span class="include-label">Activities</span></label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">WhatsApp Group Link (optional)</label>
+                <input class="form-input" type="url" id="g-whatsapp" placeholder="https://chat.whatsapp.com/...">
+                <div class="form-hint">Members can join your WhatsApp group for coordination</div>
+            </div>
+
+            <!-- COST SPLIT CALCULATOR -->
+            <div class="split-calc" id="splitCalc">
+                <h4>Cost Split Calculator</h4>
+                <div class="split-row"><span class="split-label">Budget per person</span><span class="split-val" id="sc-budget">Rs 0</span></div>
+                <div class="split-row"><span class="split-label">Max group size</span><span class="split-val" id="sc-size">8 people</span></div>
+                <div class="split-row"><span class="split-label">Total group budget</span><span class="split-val" id="sc-total">Rs 0</span></div>
+                <div class="split-row"><span class="split-label">RaahiBazar fee (5%)</span><span class="split-val" style="color:var(--gold)" id="sc-fee">Rs 0</span></div>
+                <div class="split-row"><span class="split-label">Each person pays</span><span class="split-total" id="sc-each">Rs 0</span></div>
+            </div>
+
+            <div style="display:flex;gap:12px;margin-top:24px">
+                <button class="btn-primary" style="flex:1;padding:13px" onclick="createGroup()">Create Group Trip</button>
+                <button class="btn-ghost" style="padding:13px 20px" onclick="showTab('browse',null)">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MY GROUPS TAB -->
+    <div class="tab-panel" id="tab-mygroups">
+        <div class="sec-header">
+            <div>
+                <div class="sec-title">My Groups</div>
+                <div class="sec-sub">Groups you have created or joined</div>
+            </div>
+            <button class="btn-primary" onclick="showTab('create',null)">+ Create Group</button>
+        </div>
+        <div id="myGroupsList">
+            <div style="text-align:center;padding:60px;color:var(--ink3)">
+                <div style="font-size:56px;margin-bottom:16px">👥</div>
+                <div style="font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:700;color:var(--ink);margin-bottom:8px">No groups yet</div>
+                <div style="font-size:14px;margin-bottom:24px">Create a group or join an existing one</div>
+                <button class="btn-primary" onclick="showTab('create',null)">Create Your First Group</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- HOW IT WORKS TAB -->
+    <div class="tab-panel" id="tab-how">
+        <div style="max-width:800px;margin:0 auto">
+            <div style="text-align:center;margin-bottom:48px">
+                <div style="font-family:'Cormorant Garamond',serif;font-size:38px;font-weight:700;color:var(--ink);margin-bottom:10px">How Group Travel Works</div>
+                <div style="font-size:15px;color:var(--ink3);line-height:1.7">Everything is automatic — from matching to booking to cost splitting</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:24px">
+                <div style="display:flex;gap:20px;align-items:flex-start;padding:24px;background:#fff;border:.5px solid var(--border);border-radius:14px">
+                    <div style="width:48px;height:48px;border-radius:50%;background:var(--peak);color:#fff;display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:700;flex-shrink:0">1</div>
+                    <div><div style="font-size:17px;font-weight:600;color:var(--ink);margin-bottom:6px">Create or Join a Group</div><div style="font-size:14px;color:var(--ink3);line-height:1.7">Create a group trip with your destination, dates and max members. Or browse open groups and join one going to your destination. You can also create a private group just for your friends.</div></div>
+                </div>
+                <div style="display:flex;gap:20px;align-items:flex-start;padding:24px;background:#fff;border:.5px solid var(--border);border-radius:14px">
+                    <div style="width:48px;height:48px;border-radius:50%;background:var(--gold);color:#fff;display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:700;flex-shrink:0">2</div>
+                    <div><div style="font-size:17px;font-weight:600;color:var(--ink);margin-bottom:6px">RaahiBazar Finds Group Services</div><div style="font-size:14px;color:var(--ink3);line-height:1.7">Our system automatically finds providers who can handle your group size. Bus for 20 people instead of individual cars. Big hotel rooms instead of single rooms. Group meals instead of separate bookings. All at group discount prices.</div></div>
+                </div>
+                <div style="display:flex;gap:20px;align-items:flex-start;padding:24px;background:#fff;border:.5px solid var(--border);border-radius:14px">
+                    <div style="width:48px;height:48px;border-radius:50%;background:var(--moss);color:#fff;display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:700;flex-shrink:0">3</div>
+                    <div><div style="font-size:17px;font-weight:600;color:var(--ink);margin-bottom:6px">Cost Split Automatically</div><div style="font-size:14px;color:var(--ink3);line-height:1.7">Total cost is divided equally between all members. Everyone pays their share. If someone cancels, the remaining members share the cost. You can see the exact breakdown before confirming.</div></div>
+                </div>
+                <div style="display:flex;gap:20px;align-items:flex-start;padding:24px;background:#fff;border:.5px solid var(--border);border-radius:14px">
+                    <div style="width:48px;height:48px;border-radius:50%;background:var(--rose);color:#fff;display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:700;flex-shrink:0">4</div>
+                    <div><div style="font-size:17px;font-weight:600;color:var(--ink);margin-bottom:6px">Group Chat and Coordination</div><div style="font-size:14px;color:var(--ink3);line-height:1.7">Every group gets a chat room. Coordinate pickup points, share packing lists, plan activities. Connect your WhatsApp group for easier communication. The trip organizer manages the schedule.</div></div>
+                </div>
+                <div style="display:flex;gap:20px;align-items:flex-start;padding:24px;background:#fff;border:.5px solid var(--border);border-radius:14px">
+                    <div style="width:48px;height:48px;border-radius:50%;background:#6040a0;color:#fff;display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:700;flex-shrink:0">5</div>
+                    <div><div style="font-size:17px;font-weight:600;color:var(--ink);margin-bottom:6px">Travel and Enjoy</div><div style="font-size:14px;color:var(--ink3);line-height:1.7">All bookings are confirmed before departure. The schedule is shared with all members. After the trip, everyone leaves reviews for the providers and for each other. Great groups get featured on RaahiBazar.</div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- GROUP DETAIL MODAL -->
+<div class="modal-overlay" id="groupModal">
+    <div class="modal-box">
+        <div class="modal-head">
+            <h3 id="modal-title">Group Trip</h3>
+            <button class="modal-close" onclick="closeModal()">✕</button>
+        </div>
+        <div class="modal-body">
+            <div id="modal-content"></div>
+        </div>
+        <div class="modal-footer">
+            <button class="modal-btn-cancel" onclick="closeModal()">Close</button>
+            <button class="modal-btn-join" id="modal-join-btn" onclick="joinGroup()">Join This Group</button>
+        </div>
+    </div>
+</div>
+
+<script>
+var BACKEND     = ((location.protocol==='file:'||/^550\d$/.test(location.port))?'http://localhost:5000':'');
+var currentUser = JSON.parse(localStorage.getItem('raahibazar_user')||'null');
+var myGroups    = JSON.parse(localStorage.getItem('RaahiBazar_groups')||'[]');
+var selectedGroup = null;
+var groupMap    = null;
+
+// ===== SAMPLE GROUPS DATA =====
+var GROUPS = [
+    {id:'g1',name:'Friends Hunza Trip — April',dest:'Hunza Valley, Pakistan',start:'2026-04-10',end:'2026-04-13',days:3,size:8,joined:3,status:'open',type:'open',budget:85,desc:'3 days in the beautiful Hunza Valley. We will visit Attabad Lake, Baltit Fort and Passu Cones. Group bus from Islamabad included.',includes:['transport','hotel','guide'],organizer:'Ahmed K.',lat:36.3167,lng:74.6500,members:[{name:'Ahmed K.',from:'Lahore',color:'#1b4d7e',role:'organizer'},{name:'Sara M.',from:'Islamabad',color:'#c8882a',role:'member'},{name:'Zain A.',from:'Karachi',color:'#2e6e45',role:'member'}],itinerary:{1:[{time:'08:00',icon:'✈️',name:'Islamabad to Gilgit flight',cost:45},{time:'13:00',icon:'🏨',name:'Hotel check-in Hunza',cost:40},{time:'20:00',icon:'🍲',name:'Group dinner',cost:15}],2:[{time:'09:00',icon:'🧭',name:'Attabad Lake tour',cost:30},{time:'19:00',icon:'📷',name:'Baltit Fort sunset',cost:20}],3:[{time:'06:00',icon:'🧭',name:'Rakaposhi sunrise',cost:25},{time:'13:00',icon:'🚗',name:'Return to Islamabad',cost:20}]},chat:[{sender:'Ahmed K.',text:'Assalam o Alaikum everyone! Excited for the trip!',color:'#1b4d7e',time:'2h ago'},{sender:'Sara M.',text:'Can not wait! Hunza is going to be amazing',color:'#c8882a',time:'1h ago'},{sender:'Zain A.',text:'Should we bring warm clothes? It might be cold',color:'#2e6e45',time:'30m ago'}]},
+    {id:'g5',name:'Lahore Weekend — March 28',dest:'Lahore, Pakistan',start:'2026-03-28',end:'2026-03-30',days:2,size:4,joined:2,status:'open',type:'open',budget:60,desc:'Weekend trip to Lahore. Lahore Fort, Badshahi Mosque, Walled City food tour and Shalimar Gardens.',includes:['transport','guide','food'],organizer:'Asim R.',lat:31.5204,lng:74.3587,members:[{name:'Asim R.',from:'Islamabad',color:'#be8c14',role:'organizer'},{name:'Bilal N.',from:'Rawalpindi',color:'#1e788c',role:'member'}],itinerary:{1:[{time:'09:00',icon:'🧭',name:'Lahore Fort + Badshahi Mosque',cost:20},{time:'13:00',icon:'🍲',name:'Walled City food tour',cost:15},{time:'17:00',icon:'🏨',name:'Hotel check-in',cost:30}],2:[{time:'09:00',icon:'🧭',name:'Shalimar Gardens + Wagah Border',cost:25}]},chat:[{sender:'Asim R.',text:'2 spots open! Join us for the weekend',color:'#be8c14',time:'4h ago'}]},
+    {id:'g6',name:'Karachi to Swat Valley',dest:'Swat Valley, Pakistan',start:'2026-04-20',end:'2026-04-25',days:5,size:12,joined:5,status:'open',type:'open',budget:120,desc:'5 days in beautiful Swat Valley. Malam Jabba, Mingora, Madyan and Bahrain. Group bus from Karachi with stops.',includes:['transport','hotel','guide','food'],organizer:'Zulfiqar A.',lat:35.2227,lng:72.4258,members:[{name:'Zulfiqar A.',from:'Karachi',color:'#a03c32',role:'organizer'},{name:'Mehreen S.',from:'Hyderabad',color:'#6040a0',role:'member'},{name:'Shahid K.',from:'Karachi',color:'#1b4d7e',role:'member'}],itinerary:{1:[{time:'07:00',icon:'🚗',name:'Bus from Karachi',cost:30},{time:'20:00',icon:'🏨',name:'Hotel Mingora',cost:25}],2:[{time:'09:00',icon:'🧭',name:'Malam Jabba ski resort',cost:35}]},chat:[{sender:'Zulfiqar A.',text:'7 spots still open! Great trip planned',color:'#a03c32',time:'2h ago'}]}
+];
+
+GROUPS = GROUPS.filter(function(g){return g.dest.toLowerCase().includes('pakistan');});
+GROUPS.forEach(function(g){
+    g.budget = Number(g.budget || 0) * 280;
+    Object.keys(g.itinerary || {}).forEach(function(day){
+        g.itinerary[day].forEach(function(stop){
+            stop.cost = Number(stop.cost || 0) * 280;
+        });
+    });
+});
+var DEMO_GROUPS = GROUPS.slice();
+var filteredGroups = GROUPS.slice();
+
+// ===== INIT =====
+window.addEventListener('DOMContentLoaded', function(){
+    renderGroups(filteredGroups);
+    setDefaultDates();
+    loadGroupTrips();
+    loadMyGroups();
+    // Update avatar nav
+    if(currentUser){
+        document.querySelectorAll('#joinFreeBtn').forEach(function(b){b.style.display='none';});
+    }
+});
+
+async function loadGroupTrips(){
+    try {
+        var response = await fetch(BACKEND+'/api/group-trips');
+        var data = await response.json();
+        if(!response.ok || !data.success) throw new Error(data.error||'Could not load group trips');
+        GROUPS = (data.groups||[]).map(function(group){ group.persistent=true; return group; });
+        filteredGroups = GROUPS.slice();
+    } catch(error) {
+        console.error('Could not load group trips:',error);
+        GROUPS = DEMO_GROUPS.slice();
+        filteredGroups = GROUPS.slice();
+        toast('Showing preview groups. Start the server and apply the database migration to load live groups.','t-error');
+    }
+    renderGroups(filteredGroups);
+}
+
+function setDefaultDates(){
+    var d = new Date(); d.setDate(d.getDate()+7);
+    var e = new Date(); e.setDate(e.getDate()+10);
+    document.getElementById('g-start').value = d.toISOString().split('T')[0];
+    document.getElementById('g-end').value   = e.toISOString().split('T')[0];
+}
+
+// ===== TABS =====
+function showTab(id, btn){
+    document.querySelectorAll('.tab-panel').forEach(function(p){p.classList.remove('active');});
+    document.querySelectorAll('.ptab').forEach(function(b){b.classList.remove('active');});
+    document.getElementById('tab-'+id).classList.add('active');
+    var tabBtn = document.getElementById('tab-'+id+'-btn');
+    if(tabBtn) tabBtn.classList.add('active');
+    if(id==='mygroups') loadMyGroups();
+}
+
+// ===== RENDER GROUPS =====
+function renderGroups(groups){
+    var grid = document.getElementById('groupsGrid');
+    if(!groups.length){
+        grid.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:60px;color:var(--ink3)">No groups found. Create the first one!</div>';
+        return;
+    }
+    grid.innerHTML = groups.map(function(g){ return makeGroupCard(g); }).join('');
+}
+
+function makeGroupCard(g){
+    var colors   = ['#1b4d7e','#c8882a','#2e6e45','#a03c32','#6040a0','#be8c14','#1e788c'];
+    var cl       = colors[g.id.charCodeAt(1)%colors.length];
+    var pct      = Math.round(g.joined/g.size*100);
+    var spotsLeft= g.size-g.joined;
+    var sClass   = {open:'gcb-open',filling:'gcb-filling',full:'gcb-full'}[g.status];
+    var sText    = {open:'Open',filling:'Filling Fast',full:'Full'}[g.status];
+    var dateStr  = new Date(g.start).toLocaleDateString('en',{month:'short',day:'numeric'});
+    var endStr   = new Date(g.end).toLocaleDateString('en',{month:'short',day:'numeric'});
+    var avatars  = g.members.slice(0,4).map(function(m){
+        return '<div class="gc-avatar" style="background:'+m.color+'">'+m.name.charAt(0)+'</div>';
+    }).join('');
+    var chips = g.includes.map(function(i){
+        var labels={transport:'Bus/Car',hotel:'Hotel',guide:'Guide',food:'Meals',activities:'Activities',photography:'Photos'};
+        return '<span class="gc-include-chip">'+(labels[i]||i)+'</span>';
+    }).join('');
+    return '<div class="group-card'+(g.status==='full'?' full':'')+'" onclick="openGroupModal(\''+g.id+'\')"> '
+        +'<div class="gc-header" style="background:linear-gradient(135deg,'+cl+','+cl+'99)">'
+        +'<div class="gc-bg" style="background:'+cl+'"></div>'
+        +'<div class="gc-dest-label">'+g.dest.split(',')[0]+'</div>'
+        +'<div class="gc-date-badge">'+dateStr+' — '+endStr+'</div>'
+        +'<div class="gc-status-badge '+sClass+'">'+sText+'</div>'
+        +'</div>'
+        +'<div class="gc-body">'
+        +'<div class="gc-title">'+g.name+'</div>'
+        +'<div class="gc-desc">'+g.desc.substring(0,100)+'...</div>'
+        +'<div class="gc-details">'
+        +'<div class="gc-detail"><div class="gc-detail-label">Duration</div><div class="gc-detail-val">'+g.days+' days</div></div>'
+        +'<div class="gc-detail"><div class="gc-detail-label">Per Person</div><div class="gc-detail-val">Rs '+g.budget+'</div></div>'
+        +'</div>'
+        +'<div class="gc-progress"><div class="gc-progress-fill" style="width:'+pct+'%"></div></div>'
+        +'<div class="gc-members-row">'
+        +'<div style="display:flex;align-items:center;gap:8px"><div class="gc-avatars">'+avatars+'</div><span class="gc-members-text">'+g.joined+'/'+g.size+' joined'+(spotsLeft>0?' · '+spotsLeft+' spots left':'')+'</span></div>'
+        +'<span class="gc-cost-badge">Rs '+g.budget+'/person</span>'
+        +'</div>'
+        +'<div class="gc-includes">'+chips+'</div>'
+        +'<div class="gc-footer">'
+        +'<button class="gc-join-btn" '+(g.status==='full'?'disabled':'')+' onclick="event.stopPropagation();openGroupModal(\''+g.id+'\')">'+(g.status==='full'?'Group Full':'Join Group')+'</button>'
+        +'<button class="gc-view-btn" onclick="event.stopPropagation();openGroupModal(\''+g.id+'\')">Details</button>'
+        +'</div>'
+        +'</div>'
+        +'</div>';
+}
+
+// ===== FILTER =====
+function filterGroups(type, btn){
+    if(btn){
+        document.querySelectorAll('.filter-btn').forEach(function(b){b.classList.remove('active');});
+        btn.classList.add('active');
+    }
+    var dest = document.getElementById('destFilter').value;
+    filteredGroups = GROUPS.filter(function(g){
+        if(type==='open'    && g.status!=='open')    return false;
+        if(type==='filling' && g.status!=='filling')  return false;
+        if(!g.dest.toLowerCase().includes('pakistan')) return false;
+        if(dest && !g.dest.toLowerCase().includes(dest)) return false;
+        return true;
+    });
+    renderGroups(filteredGroups);
+}
+
+// ===== GROUP MODAL =====
+function openGroupModal(id){
+    selectedGroup = GROUPS.find(function(g){return g.id===id;});
+    if(!selectedGroup) return;
+    var g = selectedGroup;
+    document.getElementById('modal-title').textContent = g.name;
+    var joinBtn = document.getElementById('modal-join-btn');
+    var mine = myGroups.find(function(item){return item.id===g.id;});
+    var requestStatus = g.my_request_status || (mine && mine.status);
+    joinBtn.textContent = !g.persistent ? 'Preview Only'
+        : g.status==='full' ? 'Group Full'
+        : requestStatus==='pending' ? 'Request Pending'
+        : requestStatus==='accepted' || (mine && mine.role==='organizer') ? 'Already Joined'
+        : 'Request to Join';
+    joinBtn.disabled = !g.persistent || g.status==='full' || requestStatus==='pending'
+        || requestStatus==='accepted' || (mine && mine.role==='organizer');
+    // Build content
+    var memberHtml = g.members.map(function(m){
+        return '<div class="member-item">'
+            +'<div class="member-avatar" style="background:'+m.color+'">'+m.name.charAt(0)+'</div>'
+            +'<div class="member-info"><div class="member-name">'+m.name+'</div><div class="member-from">From '+m.from+'</div></div>'
+            +'<span class="member-role '+(m.role==='organizer'?'role-organizer':'role-member')+'">'+m.role+'</span>'
+            +'<div class="member-cost">Rs '+g.budget+'</div>'
+            +'</div>';
+    }).join('');
+
+    var dayHtml = Object.keys(g.itinerary).map(function(d){
+        var stops = g.itinerary[d].map(function(s){
+            return '<div class="ip-stop"><div class="ip-stop-icon">'+s.icon+'</div><div class="ip-stop-time">'+s.time+'</div><div class="ip-stop-name">'+s.name+'</div><div class="ip-stop-cost">'+( s.cost>0?'Rs '+s.cost:'')+'</div></div>';
+        }).join('');
+        return '<div class="ip-day"><div class="ip-day-head">Day '+d+'<div class="ip-day-line"></div></div>'+stops+'</div>';
+    }).join('');
+
+    var chatHtml = g.chat.map(function(m){
+        return '<div class="chat-message">'
+            +'<div class="chat-avatar" style="background:'+m.color+'">'+m.sender.charAt(0)+'</div>'
+            +'<div class="chat-bubble"><div class="chat-sender">'+m.sender+'</div><div class="chat-text">'+m.text+'</div><div class="chat-time">'+m.time+'</div></div>'
+            +'</div>';
+    }).join('');
+
+    document.getElementById('modal-content').innerHTML = ''
+        +'<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:16px">'
+        +'<div style="background:var(--warm);border-radius:9px;padding:12px;text-align:center"><div style="font-size:11px;color:var(--ink3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Destination</div><div style="font-size:14px;font-weight:600;color:var(--ink)">'+g.dest.split(',')[0]+'</div></div>'
+        +'<div style="background:var(--warm);border-radius:9px;padding:12px;text-align:center"><div style="font-size:11px;color:var(--ink3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Dates</div><div style="font-size:14px;font-weight:600;color:var(--ink)">'+g.days+' days</div></div>'
+        +'<div style="background:var(--warm);border-radius:9px;padding:12px;text-align:center"><div style="font-size:11px;color:var(--ink3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Per Person</div><div style="font-size:14px;font-weight:600;color:var(--gold)">Rs '+g.budget+'</div></div>'
+        +'</div>'
+        +'<div style="font-size:14px;color:var(--ink3);line-height:1.7;margin-bottom:16px">'+g.desc+'</div>'
+        +'<div style="font-size:14px;font-weight:600;color:var(--ink);margin-bottom:10px">Members ('+g.joined+'/'+g.size+')</div>'
+        +'<div class="member-list">'+memberHtml+'</div>'
+        +'<div id="groupMap" style="height:200px;border-radius:10px;overflow:hidden;margin:16px 0"></div>'
+        +'<div style="font-size:14px;font-weight:600;color:var(--ink);margin-bottom:12px">Itinerary</div>'
+        +'<div class="itinerary-preview">'+dayHtml+'</div>'
+        +'<div style="font-size:14px;font-weight:600;color:var(--ink);margin:16px 0 10px">Group Chat</div>'
+        +'<div class="chat-preview">'
+        +chatHtml
+        +'<div class="chat-input-row">'
+        +'<input class="chat-input" type="text" placeholder="Type a message..." id="chatInput" onkeypress="if(event.key===\'Enter\')sendChat()">'
+        +'<button class="chat-send" onclick="sendChat()">Send</button>'
+        +'</div>'
+        +'</div>';
+
+    document.getElementById('groupModal').classList.add('open');
+
+    // Init map in modal
+    setTimeout(function(){
+        var mapEl = document.getElementById('groupMap');
+        if(!mapEl) return;
+        var m = L.map('groupMap').setView([g.lat,g.lng],8);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'OSM'}).addTo(m);
+        L.marker([g.lat||30, g.lng||65]).addTo(m).bindPopup(g.dest).openPopup();
+    },300);
+}
+
+function closeModal(){ document.getElementById('groupModal').classList.remove('open'); }
+
+async function joinGroup(){
+    if(!currentUser){
+        toast('Please log in to join a group','t-error');
+        setTimeout(function(){location.href='login.html';},1500);
+        closeModal();
+        return;
+    }
+    if(!selectedGroup){ return; }
+    if(!selectedGroup.persistent){
+        toast('This is a preview group. Join requests are available for groups created in the app.','t-error');
+        return;
+    }
+    try {
+        var response = await fetch(BACKEND+'/api/group-trips/'+selectedGroup.id+'/join-requests',{
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({customer_id:currentUser.id})
+        });
+        var data = await response.json();
+        if(!response.ok || !data.success) throw new Error(data.error||'Could not send join request');
+        toast('Join request sent. You will join after the organizer accepts.','t-info');
+        closeModal();
+        await loadGroupTrips();
+        await loadMyGroups();
+    } catch(error) {
+        toast(error.message||'Could not send join request','t-error');
+    }
+}
+
+function sendChat(){
+    var input = document.getElementById('chatInput');
+    if(!input||!input.value.trim()) return;
+    if(!currentUser){ toast('Please log in to chat','t-error'); return; }
+    var chatEl = document.querySelector('.chat-preview');
+    var name   = currentUser.name||'You';
+    var newMsg = '<div class="chat-message">'
+        +'<div class="chat-avatar" style="background:var(--peak)">'+name.charAt(0)+'</div>'
+        +'<div class="chat-bubble"><div class="chat-sender">'+name+'</div><div class="chat-text">'+input.value.trim()+'</div><div class="chat-time">Just now</div></div>'
+        +'</div>';
+    var inputRow = chatEl.querySelector('.chat-input-row');
+    inputRow.insertAdjacentHTML('beforebegin',newMsg);
+    input.value='';
+    chatEl.scrollTop=chatEl.scrollHeight;
+}
+
+// ===== CREATE GROUP =====
+function toggleInclude(el){
+    el.closest('.include-option').classList.toggle('selected',el.checked);
+    calcSplit();
+}
+
+function calcSplit(){
+    var budget = parseFloat(document.getElementById('g-budget').value)||0;
+    var size   = parseInt(document.getElementById('g-size').value)||8;
+    var total  = budget*size;
+    var fee    = total*0.05;
+    document.getElementById('sc-budget').textContent = 'Rs '+budget.toFixed(0);
+    document.getElementById('sc-size').textContent   = size+' people';
+    document.getElementById('sc-total').textContent  = 'Rs '+total.toFixed(0);
+    document.getElementById('sc-fee').textContent    = 'Rs '+fee.toFixed(0);
+    document.getElementById('sc-each').textContent   = 'Rs '+(budget*1.05).toFixed(0);
+}
+
+async function createGroup(){
+    var name  = document.getElementById('g-name').value.trim();
+    var dest  = document.getElementById('g-dest').value.trim();
+    var start = document.getElementById('g-start').value;
+    var end   = document.getElementById('g-end').value;
+    var size  = document.getElementById('g-size').value;
+    var desc  = document.getElementById('g-desc').value.trim();
+    var budget= document.getElementById('g-budget').value;
+    if(!name||!dest||!start||!end||!desc){
+        toast('Please fill in all required fields','t-error');
+        return;
+    }
+    if(!(parseFloat(budget)>0)){
+        toast('Enter a valid budget per person','t-error');
+        return;
+    }
+    if(!dest.toLowerCase().includes('pakistan')){
+        toast('Group trips must have a destination in Pakistan (for example, Hunza Valley, Pakistan).','t-error');
+        return;
+    }
+    if(!currentUser){
+        toast('Please log in to create a group','t-error');
+        setTimeout(function(){location.href='login.html';},1500);
+        return;
+    }
+    // Add to groups
+    var newGroup = {
+        id:'g'+Date.now(),
+        name,dest,start,end,
+        days:Math.round((new Date(end)-new Date(start))/(1000*60*60*24))+1,
+        size:parseInt(size),
+        joined:1,
+        status:'open',
+        budget:parseFloat(budget)||0,
+        desc,
+        includes:[],
+        organizer:currentUser.name||'You',
+        lat:30,lng:70,
+        members:[{name:currentUser.name||'You',from:'',color:'#1b4d7e',role:'organizer'}],
+        itinerary:{1:[]},
+        chat:[]
+    };
+    try {
+        var response = await fetch(BACKEND+'/api/group-trips',{
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({
+                organizer_id:currentUser.id,
+                name:name,
+                destination:dest,
+                start_date:start,
+                end_date:end,
+                capacity:parseInt(size),
+                per_person_price:parseFloat(budget)||0,
+                description:desc,
+                includes:[],
+                lat:newGroup.lat,
+                lng:newGroup.lng
+            })
+        });
+        var data = await response.json();
+        if(!response.ok || !data.success) throw new Error(data.error||'Could not create group');
+        var createdGroup = data.group;
+        createdGroup.persistent = true;
+        GROUPS.unshift(createdGroup);
+        filteredGroups = GROUPS.slice();
+        await loadMyGroups();
+        toast('Group "'+name+'" created. Customers can request to join; you approve each request.','t-info');
+    } catch(error) {
+        toast(error.message||'Could not create group','t-error');
+        return;
+    }
+    setTimeout(function(){ showTab('browse',null); filterGroups('all',null); },1000);
+}
+
+// ===== MY GROUPS =====
+function renderMyGroups(){
+    var el = document.getElementById('myGroupsList');
+    var visibleGroups = myGroups.filter(function(g){
+        return GROUPS.some(function(group){return group.id===g.id;});
+    });
+    if(!visibleGroups.length){
+        el.innerHTML='<div style="text-align:center;padding:60px;color:var(--ink3)"><div style="font-size:56px;margin-bottom:16px">👥</div><div style="font-family:\'Cormorant Garamond\',serif;font-size:26px;font-weight:700;color:var(--ink);margin-bottom:8px">No groups yet</div><div style="font-size:14px;margin-bottom:24px">Create a group or join an existing one</div><button class="btn-primary" onclick="showTab(\'create\',null)">Create Your First Group</button></div>';
+        return;
+    }
+    el.innerHTML = visibleGroups.map(function(g){
+        var full = GROUPS.find(function(gr){return gr.id===g.id;});
+        if(!full) return '';
+        return '<div style="background:#fff;border:.5px solid var(--border);border-radius:14px;padding:20px;margin-bottom:14px;display:flex;align-items:center;gap:16px;cursor:pointer;transition:all .2s" onclick="openGroupModal(\''+g.id+'\')" onmouseover="this.style.boxShadow=\'0 4px 16px rgba(15,13,11,.08)\'" onmouseout="this.style.boxShadow=\'none\'">'
+            +'<div style="width:52px;height:52px;border-radius:12px;background:linear-gradient(135deg,var(--peak),#2462a0);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0">👥</div>'
+            +'<div style="flex:1"><div style="font-size:15px;font-weight:600;color:var(--ink);margin-bottom:3px">'+g.name+'</div><div style="font-size:13px;color:var(--ink3)">'+g.dest+' · '+full.days+' days · Rs '+full.budget+'/person</div></div>'
+            +'<span style="font-size:12px;padding:4px 12px;border-radius:20px;font-weight:500;background:'+(g.role==='organizer'?'rgba(200,136,42,.1)':'rgba(27,77,126,.08)')+';color:'+(g.role==='organizer'?'var(--gold)':'var(--peak)')+'">'+g.role+'</span>'
+            +'<button class="btn-primary" style="font-size:13px;padding:8px 16px" onclick="event.stopPropagation();openGroupModal(\''+g.id+'\')">Open</button>'
+            +'</div>';
+    }).join('');
+}
+
+async function loadMyGroups(){
+    if(!currentUser || !currentUser.id){
+        myGroups = [];
+        renderMyGroups();
+        return;
+    }
+    try {
+        var response = await fetch(BACKEND+'/api/group-trips/my/'+encodeURIComponent(currentUser.id));
+        var data = await response.json();
+        if(!response.ok || !data.success) throw new Error(data.error||'Could not load your groups');
+        myGroups = [];
+        (data.groups||[]).forEach(function(group){
+            group.persistent = true;
+            if(!GROUPS.some(function(item){return item.id===group.id;})) GROUPS.unshift(group);
+            myGroups.push(Object.assign({role:'organizer',status:'active'},group));
+        });
+        (data.join_requests||[]).forEach(function(joinRequest){
+            var group = joinRequest.group;
+            group.persistent = true;
+            if(!GROUPS.some(function(item){return item.id===group.id;})) GROUPS.unshift(group);
+            myGroups.push({
+                id:group.id,
+                name:group.name,
+                dest:group.dest,
+                role:'member',
+                status:joinRequest.status,
+                request_id:joinRequest.id,
+                group:group
+            });
+        });
+        localStorage.setItem('RaahiBazar_groups',JSON.stringify(myGroups));
+    } catch(error) {
+        console.error('Could not load group memberships:',error);
+        toast(error.message||'Could not load your groups','t-error');
+    }
+    renderMyGroups();
+}
+
+function renderMyGroups(){
+    var el = document.getElementById('myGroupsList');
+    if(!el) return;
+    if(!myGroups.length){
+        el.innerHTML='<div style="text-align:center;padding:40px;color:var(--ink3)">No groups yet. Create a group or request to join one.</div>';
+        return;
+    }
+    el.innerHTML = myGroups.map(function(item){
+        var group = item.group || item;
+        var pending = item.pending_requests || [];
+        var status = item.role==='organizer' ? 'Organizer' : item.status;
+        var requestsHtml = pending.map(function(joinRequest){
+            return '<div style="padding:10px 0;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px">'
+                +'<span>'+joinRequest.customer_name+' · '+(joinRequest.customer_city||'Pakistan')+'</span>'
+                +'<span><button class="btn-primary" style="padding:6px 10px;font-size:12px" onclick="decideGroupJoinRequest(\''+group.id+'\',\''+joinRequest.id+'\',\'accept\')">Accept</button> '
+                +'<button class="btn-ghost" style="padding:6px 10px;font-size:12px" onclick="decideGroupJoinRequest(\''+group.id+'\',\''+joinRequest.id+'\',\'reject\')">Decline</button></span>'
+                +'</div>';
+        }).join('');
+        return '<div style="background:#fff;border:.5px solid var(--border);border-radius:14px;padding:18px;margin-bottom:12px">'
+            +'<div style="display:flex;align-items:center;gap:12px">'
+            +'<div style="flex:1"><div style="font-size:15px;font-weight:600;color:var(--ink)">'+item.name+'</div>'
+            +'<div style="font-size:13px;color:var(--ink3)">'+item.dest+' · '+group.days+' days · Rs '+group.budget+'/person</div></div>'
+            +'<span class="badge '+(item.status==='pending'?'b-gold':'b-green')+'">'+status+'</span>'
+            +'<button class="btn-primary" style="padding:7px 12px" onclick="openGroupModal(\''+item.id+'\')">Details</button>'
+            +'</div>'
+            +(requestsHtml?'<div style="margin-top:12px"><strong>Join requests</strong>'+requestsHtml+'</div>':'')
+            +'</div>';
+    }).join('');
+}
+
+async function decideGroupJoinRequest(groupId, requestId, decision){
+    try {
+        var response = await fetch(BACKEND+'/api/group-trips/'+groupId+'/join-requests/'+requestId+'/decision',{
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({organizer_id:currentUser.id,decision:decision})
+        });
+        var data = await response.json();
+        if(!response.ok || !data.success) throw new Error(data.error||'Could not update join request');
+        toast(decision==='accept'?'Customer joined your group.':'Join request declined.', 't-success');
+        await loadGroupTrips();
+        await loadMyGroups();
+    } catch(error) {
+        toast(error.message||'Could not update join request','t-error');
+    }
+}
+
+window.addEventListener('click',function(e){
+    if(e.target.id==='groupModal') closeModal();
+});
+
+function toast(msg,type){
+    var t=document.createElement('div');
+    t.className='toast '+(type||'t-info');
+    t.textContent=msg;
+    document.getElementById('toastWrap').appendChild(t);
+    setTimeout(function(){t.remove();},3500);
+}
+</script>
+
+<script>
+// Show chat button when logged in + show unread count
+(function(){
+    var user = JSON.parse(localStorage.getItem('raahibazar_user') || 'null');
+    if(!user) return;
+    var btn = document.getElementById('messagesNavBtn');
+    if(btn) btn.style.display = 'inline-flex';
+    // Check unread messages every 30 seconds
+    function checkUnread(){
+        fetch((typeof window.BACKEND==='string'?window.BACKEND:((location.protocol==='file:'||/^550\d$/.test(location.port))?'http://localhost:5000':'')) + '/api/chat/unread/' + user.id)
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+            var badge = document.getElementById('unreadBadge');
+            if(!badge) return;
+            if(d.unread > 0){
+                badge.style.display = 'inline-flex';
+                badge.textContent   = d.unread > 9 ? '9+' : d.unread;
+            } else {
+                badge.style.display = 'none';
+            }
+        }).catch(function(){});
+    }
+    checkUnread();
+    setInterval(checkUnread, 30000);
+})();
+</script>
+<script src="js/site-navigation.js"></script>
+</body>
+</html>

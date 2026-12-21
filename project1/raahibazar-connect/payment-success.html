@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+    <script src="js/auth-session.js"></script>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width,initial-scale=1">
+
+<title>Payment Successful — RaahiBazar</title>
+
+<link rel="stylesheet" href="css/style.css">
+
+<style>
+
+body{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f9f5ef;padding:24px}
+
+.card{max-width:520px;width:100%;background:#fff;border-radius:14px;padding:40px 32px;text-align:center;border:.5px solid rgba(15,13,11,.08)}
+
+.icon{font-size:64px;margin-bottom:12px}
+
+h1{font-family:'Cormorant Garamond',serif;font-size:30px;margin-bottom:8px;color:#0f0d0b}
+
+p{color:#6b5f55;font-size:15px;line-height:1.6}
+
+.ref{margin:20px 0;padding:14px;background:#f9f5ef;border-radius:10px;font-family:monospace;font-weight:700;color:#1b4d7e;letter-spacing:1px}
+
+.btn{display:inline-block;margin-top:18px;padding:12px 22px;background:#1b4d7e;color:#fff;text-decoration:none;border-radius:9px;font-weight:600}
+
+.err{color:#a03c32}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="card">
+
+  <div class="icon" id="stateIcon">⏳</div>
+
+  <h1 id="stateTitle">Verifying payment…</h1>
+
+  <p id="stateMsg">Please wait while we confirm your Safepay payment.</p>
+
+  <div class="ref" id="bookingRef" style="display:none"></div>
+
+  <div id="otpBox" style="display:none;margin:16px 0;padding:16px;background:rgba(46,110,69,.08);border:1px solid rgba(46,110,69,.25);border-radius:10px">
+    <div style="font-size:12px;font-weight:600;color:#2e6e45;text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px">🔑 Your 6-Digit Service Start OTP</div>
+    <div id="otpCode" style="font-family:monospace;font-size:28px;font-weight:700;letter-spacing:8px;color:#1b4d7e"></div>
+    <div style="font-size:12.5px;color:#4a4138;margin-top:6px">Share this OTP in person when you meet your provider to start the service.</div>
+  </div>
+
+  <a href="my-bookings.html" class="btn" id="doneBtn" style="display:none">View my bookings</a>
+
+</div>
+
+<script>
+
+var BACKEND = (typeof window.BACKEND==='string'?window.BACKEND:((location.protocol==='file:'||/^550\d$/.test(location.port))?'http://localhost:5000':''));
+
+
+
+function readPaymentDetails() {
+
+  var params = new URLSearchParams(window.location.search);
+
+  var tracker = params.get('tracker') || params.get('beacon');
+
+  var signature = params.get('signature');
+
+  var reference = params.get('reference') || params.get('Reference') || params.get('reference_code');
+
+  var bookingId = params.get('booking_id');
+  if (bookingId) {
+    if (bookingId.indexOf('?') !== -1) bookingId = bookingId.split('?')[0];
+    if (bookingId.indexOf('&') !== -1) bookingId = bookingId.split('&')[0];
+  }
+
+
+
+  var pending = null;
+
+  try { pending = JSON.parse(sessionStorage.getItem('pending_booking') || 'null'); } catch (e) {}
+
+  if (!bookingId && pending) bookingId = pending.booking_id;
+
+
+
+  return { bookingId: bookingId, tracker: tracker, signature: signature, reference: reference };
+
+}
+
+
+
+async function verify() {
+
+  var details = readPaymentDetails();
+
+  var bookingId = details.bookingId;
+
+  var tracker = details.tracker;
+
+  var signature = details.signature;
+
+  var reference = details.reference;
+
+
+
+  if (!bookingId) {
+
+    document.getElementById('stateIcon').textContent = '⚠️';
+
+    document.getElementById('stateTitle').textContent = 'Missing booking';
+
+    document.getElementById('stateMsg').innerHTML = '<span class="err">Return to My Bookings and try Pay Now again.</span>';
+
+    document.getElementById('doneBtn').style.display = 'inline-block';
+
+    return;
+
+  }
+
+
+
+  var url = BACKEND + '/api/payments/verify?booking_id=' + encodeURIComponent(bookingId);
+
+  if (tracker) url += '&tracker=' + encodeURIComponent(tracker);
+
+  if (signature) url += '&signature=' + encodeURIComponent(signature);
+
+  if (reference) url += '&reference=' + encodeURIComponent(reference);
+
+
+
+  try {
+
+    var res = await fetch(url);
+
+    var data = await res.json();
+
+    if (data.success) {
+
+      sessionStorage.removeItem('pending_booking');
+
+      document.getElementById('stateIcon').textContent = '✅';
+
+      document.getElementById('stateTitle').textContent = 'Payment successful';
+
+      document.getElementById('stateMsg').textContent = data.message || 'Your booking is confirmed. Funds are held in escrow until service completion.';
+
+      document.getElementById('bookingRef').textContent = data.reference || ('RHK-' + bookingId.substring(0, 8).toUpperCase());
+
+      document.getElementById('bookingRef').style.display = 'block';
+
+      if (data.start_code) {
+        document.getElementById('otpCode').textContent = data.start_code;
+        document.getElementById('otpBox').style.display = 'block';
+      }
+
+      document.getElementById('doneBtn').style.display = 'inline-block';
+
+    } else if (!tracker && (res.status === 400 || res.status === 402)) {
+
+      document.getElementById('stateIcon').textContent = '⏳';
+
+      document.getElementById('stateTitle').textContent = 'Confirming payment…';
+
+      document.getElementById('stateMsg').textContent = 'Safepay is still processing. This page will retry in a few seconds.';
+
+      setTimeout(verify, 4000);
+
+    } else {
+
+      document.getElementById('stateIcon').textContent = '⚠️';
+
+      document.getElementById('stateTitle').textContent = 'Payment pending';
+
+      document.getElementById('stateMsg').innerHTML = '<span class="err">' + (data.error || 'Payment not confirmed yet.') + '</span>';
+
+      document.getElementById('doneBtn').style.display = 'inline-block';
+
+    }
+
+  } catch (e) {
+
+    document.getElementById('stateIcon').textContent = '⚠️';
+
+    document.getElementById('stateTitle').textContent = 'Could not verify';
+
+    document.getElementById('stateMsg').innerHTML = '<span class="err">Make sure the Flask server is running on port 5000.</span>';
+
+    document.getElementById('doneBtn').style.display = 'inline-block';
+
+  }
+
+}
+
+
+
+verify();
+
+</script>
+
+<script src="js/site-navigation.js"></script>
+</body>
+
+</html>
+

@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Become a Provider — RaahiBazar</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .provider-hero { padding: 120px 52px 60px; background: linear-gradient(160deg, var(--peak) 0%, #0d3058 100%); text-align: center; }
+    .provider-hero .eyebrow { color: var(--gold2); }
+    .provider-hero h1 { font-family: 'Cormorant Garamond', serif; font-size: 52px; font-weight: 700; color: white; line-height: 1.1; margin-bottom: 14px; letter-spacing: -1px; }
+    .provider-hero h1 em { color: var(--gold2); font-style: italic; }
+    .provider-hero p { font-size: 17px; color: rgba(255,255,255,0.7); font-weight: 300; max-width: 520px; margin: 0 auto 36px; }
+    .benefits-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; max-width: 860px; margin: 0 auto; }
+    .benefit-card { background: rgba(255,255,255,0.08); border: 0.5px solid rgba(255,255,255,0.15); border-radius: var(--radius); padding: 22px 20px; text-align: center; }
+    .benefit-icon { font-size: 28px; margin-bottom: 10px; }
+    .benefit-card h3 { font-size: 15px; font-weight: 600; color: white; margin-bottom: 6px; }
+    .benefit-card p { font-size: 13px; color: rgba(255,255,255,0.65); line-height: 1.6; }
+    .reg-form-section { max-width: 820px; margin: 0 auto; padding: 60px 52px; }
+    .reg-steps { display: flex; gap: 0; margin-bottom: 40px; border-radius: var(--radius); overflow: hidden; border: 0.5px solid var(--border); background: var(--white); }
+    .reg-step-item { flex: 1; padding: 16px 14px; text-align: center; border-right: 0.5px solid var(--border); cursor: pointer; transition: background 0.2s; }
+    .reg-step-item:last-child { border-right: none; }
+    .reg-step-item.active { background: var(--peak); }
+    .rsi-num { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 4px; }
+    .reg-step-item.active .rsi-num { color: rgba(255,255,255,0.65); }
+    .reg-step-item:not(.active) .rsi-num { color: var(--ink3); }
+    .rsi-label { font-size: 13px; font-weight: 500; }
+    .reg-step-item.active .rsi-label { color: white; }
+    .reg-step-item:not(.active) .rsi-label { color: var(--ink2); }
+    .reg-step-item.done { background: rgba(46,110,69,0.08); }
+    .reg-step-item.done .rsi-num { color: var(--moss); }
+    .reg-step-item.done .rsi-label { color: var(--moss); }
+    .section-divider { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: var(--ink3); margin: 28px 0 16px; padding-bottom: 8px; border-bottom: 0.5px solid var(--border); }
+    .service-type-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px; }
+    .st-option { position: relative; }
+    .st-option input { position: absolute; opacity: 0; }
+    .st-label { display: flex; flex-direction: column; align-items: center; padding: 14px 10px; border: 1.5px solid var(--border2); border-radius: var(--radius-sm); cursor: pointer; transition: all 0.2s; text-align: center; background: white; }
+    .st-icon { font-size: 22px; margin-bottom: 6px; }
+    .st-name { font-size: 12px; font-weight: 500; color: var(--ink2); }
+    .st-option input:checked + .st-label { border-color: var(--peak); background: rgba(27,77,126,0.05); }
+    .form-nav { display: flex; justify-content: space-between; margin-top: 32px; padding-top: 24px; border-top: 0.5px solid var(--border); }
+    @media(max-width:768px) { .provider-hero { padding: 90px 24px 40px; } .provider-hero h1 { font-size: 36px; } .benefits-grid { grid-template-columns: 1fr 1fr; } .reg-form-section { padding: 40px 24px; } .service-type-grid { grid-template-columns: repeat(3,1fr); } .reg-steps { overflow-x: auto; } }
+  </style>
+</head>
+<body>
+
+<nav class="nav">
+  <a href="index.html" class="nav-logo">
+    <div class="nav-logo-icon">🌍</div>
+    Raahi<span>Bazar</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="gigs.html">Browse Gigs</a></li>
+    <li><a href="provider.html" class="active">For Providers</a></li>
+  </ul>
+  <div class="nav-actions">
+    <a href="login.html" class="btn-ghost">Log In</a>
+    <a href="register.html" class="btn-primary">Join Free →</a>
+  </div>
+  <div class="nav-toggle"><span></span><span></span><span></span></div>
+</nav>
+
+<div class="mobile-menu">
+  <a href="index.html">🏠 Home</a>
+  <a href="gigs.html">🔍 Browse Gigs</a>
+  <a href="provider.html">🤝 For Providers</a>
+  <div class="mobile-menu-actions">
+    <a href="login.html" class="btn-ghost" style="justify-content:center">Log In</a>
+    <a href="register.html" class="btn-primary" style="justify-content:center">Join Free →</a>
+  </div>
+</div>
+
+<!-- HERO -->
+<div class="provider-hero">
+  <span class="eyebrow">For Service Providers</span>
+  <h1>Grow your income,<br><em>reach the world</em></h1>
+  <p>Register your hotel, guide service, transport, or any skill. Reach thousands of customers from 50+ countries. Only 5% commission per booking.</p>
+  <div class="benefits-grid">
+    <div class="benefit-card">
+      <div class="benefit-icon">💸</div>
+      <h3>Only 5% Commission</h3>
+      <p>Keep 95% of every booking. No monthly fees, no setup cost. Pay only when you earn.</p>
+    </div>
+    <div class="benefit-card">
+      <div class="benefit-icon">⭐</div>
+      <h3>Rise Through Reviews</h3>
+      <p>Great service = higher ranking = more customers. Your reputation drives your success.</p>
+    </div>
+    <div class="benefit-card">
+      <div class="benefit-icon">🌍</div>
+      <h3>Global Reach</h3>
+      <p>Customers from Pakistan, UAE, UK, and 50+ more countries discover your gig every day.</p>
+    </div>
+  </div>
+</div>
+
+<!-- REGISTRATION FORM -->
+<div class="reg-form-section">
+
+  <!-- PROGRESS STEPS -->
+  <div class="reg-steps">
+    <div class="reg-step-item done">
+      <div class="rsi-num">Step 1</div>
+      <div class="rsi-label">✓ Account</div>
+    </div>
+    <div class="reg-step-item active">
+      <div class="rsi-num">Step 2</div>
+      <div class="rsi-label">Service Info</div>
+    </div>
+    <div class="reg-step-item">
+      <div class="rsi-num">Step 3</div>
+      <div class="rsi-label">Pricing & Photos</div>
+    </div>
+    <div class="reg-step-item">
+      <div class="rsi-num">Step 4</div>
+      <div class="rsi-label">Verification</div>
+    </div>
+  </div>
+
+  <div class="form-card">
+    <div class="section-divider">What type of service do you offer?</div>
+    <div class="service-type-grid">
+      <div class="st-option"><input type="radio" name="stype" id="st-hotel" checked><label class="st-label" for="st-hotel"><span class="st-icon">🏨</span><span class="st-name">Hotel / Stay</span></label></div>
+      <div class="st-option"><input type="radio" name="stype" id="st-guide"><label class="st-label" for="st-guide"><span class="st-icon">🧭</span><span class="st-name">Travel Guide</span></label></div>
+      <div class="st-option"><input type="radio" name="stype" id="st-transport"><label class="st-label" for="st-transport"><span class="st-icon">🚙</span><span class="st-name">Transport</span></label></div>
+      <div class="st-option"><input type="radio" name="stype" id="st-homestay"><label class="st-label" for="st-homestay"><span class="st-icon">🏡</span><span class="st-name">Home Stay</span></label></div>
+      <div class="st-option"><input type="radio" name="stype" id="st-electric"><label class="st-label" for="st-electric"><span class="st-icon">⚡</span><span class="st-name">Electrician</span></label></div>
+      <div class="st-option"><input type="radio" name="stype" id="st-worker"><label class="st-label" for="st-worker"><span class="st-icon">🔨</span><span class="st-name">Daily Worker</span></label></div>
+      <div class="st-option"><input type="radio" name="stype" id="st-cook"><label class="st-label" for="st-cook"><span class="st-icon">🍲</span><span class="st-name">Home Cook</span></label></div>
+      <div class="st-option"><input type="radio" name="stype" id="st-other"><label class="st-label" for="st-other"><span class="st-icon">➕</span><span class="st-name">Other</span></label></div>
+    </div>
+
+    <div class="section-divider">Service Details</div>
+    <div class="form-group">
+      <label class="form-label">Gig Title</label>
+      <input type="text" class="form-input" placeholder="e.g. Hunza Valley 3-Day Trek with Expert Guide">
+      <div class="form-hint">Make it clear and specific — good titles get 3x more bookings</div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Country</label>
+        <select class="form-select">
+          <option>🇵🇰 Pakistan</option>
+          <option>🇹🇷 Turkey</option>
+          <option>🇦🇪 UAE</option>
+          <option>🇸🇦 Saudi Arabia</option>
+          <option>🇬🇧 United Kingdom</option>
+          <option>🇫🇷 France</option>
+          <option>🇲🇾 Malaysia</option>
+          <option>🇹🇭 Thailand</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">City / Area</label>
+        <input type="text" class="form-input" placeholder="e.g. Gilgit, Hunza, Skardu">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Description</label>
+      <textarea class="form-textarea" placeholder="Describe your service in detail. What's included? What makes you special? What should customers expect?" style="min-height:120px"></textarea>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Base Price (USD)</label>
+        <input type="number" class="form-input" placeholder="e.g. 25">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Price Per</label>
+        <select class="form-select">
+          <option>Per night</option>
+          <option>Per day</option>
+          <option>Per hour</option>
+          <option>Per person</option>
+          <option>Per trip</option>
+          <option>Per meal</option>
+          <option>Fixed price</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="section-divider">Languages Spoken</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <label style="display:flex;align-items:center;gap:6px;font-size:13.5px;cursor:pointer"><input type="checkbox" checked style="accent-color:var(--peak)"> Urdu</label>
+      <label style="display:flex;align-items:center;gap:6px;font-size:13.5px;cursor:pointer"><input type="checkbox" checked style="accent-color:var(--peak)"> English</label>
+      <label style="display:flex;align-items:center;gap:6px;font-size:13.5px;cursor:pointer"><input type="checkbox" style="accent-color:var(--peak)"> Arabic</label>
+      <label style="display:flex;align-items:center;gap:6px;font-size:13.5px;cursor:pointer"><input type="checkbox" style="accent-color:var(--peak)"> Turkish</label>
+      <label style="display:flex;align-items:center;gap:6px;font-size:13.5px;cursor:pointer"><input type="checkbox" style="accent-color:var(--peak)"> Malay</label>
+      <label style="display:flex;align-items:center;gap:6px;font-size:13.5px;cursor:pointer"><input type="checkbox" style="accent-color:var(--peak)"> French</label>
+    </div>
+
+    <div class="form-nav">
+      <button class="btn-ghost" onclick="window.location.href='index.html'">← Back</button>
+      <button class="btn-peak" onclick="alert('Step 3: Add photos and pricing details')">Next: Photos & Pricing →</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="footer-bottom" style="border-top:none;padding-top:0">
+    <div class="footer-copy">© 2026 RaahiBazar · All rights reserved · Made with pride in Pakistan 🇵🇰</div>
+    <div class="footer-flags">🇵🇰 🇹🇷 🇦🇪 🇬🇧 🇫🇷 🇲🇾 🇸🇦 🇪🇬</div>
+  </div>
+</footer>
+
+<script src="js/main.js"></script>
+</body>
+</html>

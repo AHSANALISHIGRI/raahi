@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="js/auth-session.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Messages — RaahiBazar</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+    --dark:#0b1829;--dark2:#0f1f38;--dark3:#162847;
+    --gold:#c8882a;--blue:#1b4d7e;--moss:#2e6e45;--rose:#a03c32;
+    --border:rgba(255,255,255,.08);--text:rgba(255,255,255,.85);--muted:rgba(255,255,255,.4);
+    --sent:#1b4d7e;--recv:rgba(255,255,255,.08);
+}
+html,body{height:100%;overflow:hidden;font-family:'Outfit',sans-serif;background:var(--dark);color:var(--text)}
+
+/* NAV */
+.nav{height:56px;background:var(--dark2);border-bottom:.5px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 24px;flex-shrink:0}
+.nav-logo{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:700;color:#fff;text-decoration:none}
+.nav-logo span{color:var(--gold)}
+.nav-right{display:flex;gap:8px;align-items:center}
+.nav-btn{padding:7px 16px;border-radius:8px;font-size:13px;font-family:'Outfit',sans-serif;cursor:pointer;text-decoration:none;transition:all .2s;border:none}
+.nb-ghost{background:rgba(255,255,255,.07);border:.5px solid var(--border);color:var(--muted)}
+.nb-ghost:hover{color:#fff}
+.nb-blue{background:var(--blue);color:#fff}
+
+/* LAYOUT */
+.chat-app{display:flex;height:calc(100vh - 56px)}
+
+/* ===== LEFT — CONVERSATIONS ===== */
+.conv-panel{width:320px;background:var(--dark2);border-right:.5px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+.conv-header{padding:16px 18px;border-bottom:.5px solid var(--border);flex-shrink:0}
+.conv-header h1, .conv-header h3{font-size:16px;font-weight:600;color:#fff;margin-bottom:12px;margin-top:0}
+.conv-search{width:100%;padding:9px 14px;background:rgba(255,255,255,.06);border:.5px solid var(--border);border-radius:9px;color:#fff;font-size:13.5px;font-family:'Outfit',sans-serif;outline:none;transition:all .2s}
+.conv-search::placeholder{color:var(--muted)}
+.conv-search:focus{border-color:rgba(200,136,42,.4);background:rgba(255,255,255,.08)}
+.conv-tabs{display:flex;padding:8px 12px;gap:6px;border-bottom:.5px solid var(--border);flex-shrink:0}
+.ctab{flex:1;padding:7px;text-align:center;font-size:12.5px;border-radius:7px;cursor:pointer;transition:all .2s;font-family:'Outfit',sans-serif;border:none;background:transparent;color:var(--muted)}
+.ctab.active{background:rgba(27,77,126,.3);color:#7eb8f7;font-weight:500}
+.ctab:hover:not(.active){background:rgba(255,255,255,.05);color:#fff}
+.conv-list{flex:1;overflow-y:auto}
+.conv-list::-webkit-scrollbar{width:3px}
+.conv-list::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1)}
+
+/* CONVERSATION ITEM */
+.conv-item{display:flex;align-items:center;gap:12px;padding:14px 18px;cursor:pointer;transition:all .2s;border-bottom:.5px solid rgba(255,255,255,.04);position:relative}
+.conv-item:hover{background:rgba(255,255,255,.04)}
+.conv-item.active{background:rgba(27,77,126,.15);border-left:3px solid var(--blue)}
+.conv-item.unread .conv-name{font-weight:600;color:#fff}
+.conv-item.unread .conv-preview{color:rgba(255,255,255,.65)}
+.ci-avatar{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:#fff;flex-shrink:0;position:relative}
+.ci-online-dot{position:absolute;bottom:1px;right:1px;width:11px;height:11px;border-radius:50%;border:2px solid var(--dark2)}
+.dot-online{background:#4ade80}
+.dot-busy{background:var(--gold)}
+.dot-offline{background:#6b7280}
+.ci-info{flex:1;min-width:0}
+.conv-name{font-size:14px;color:rgba(255,255,255,.8);margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conv-preview{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ci-meta{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
+.conv-time{font-size:11.5px;color:var(--muted)}
+.unread-badge{background:var(--blue);color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;min-width:18px;text-align:center}
+.conv-type-badge{font-size:10.5px;padding:2px 8px;border-radius:10px;font-weight:500}
+.ctb-booking{background:rgba(200,136,42,.15);color:var(--gold)}
+.ctb-inquiry{background:rgba(27,77,126,.2);color:#7eb8f7}
+.ctb-support{background:rgba(46,110,69,.15);color:#4ade80}
+
+/* NEW CHAT BTN */
+.new-chat-btn{margin:12px;padding:10px;background:rgba(27,77,126,.2);border:.5px solid rgba(27,77,126,.3);border-radius:9px;color:#7eb8f7;font-size:13.5px;cursor:pointer;font-family:'Outfit',sans-serif;transition:all .2s;text-align:center}
+.new-chat-btn:hover{background:rgba(27,77,126,.3)}
+
+/* ===== MIDDLE — CHAT WINDOW ===== */
+.chat-panel{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+
+/* CHAT HEADER */
+.chat-header{padding:12px 20px;border-bottom:.5px solid var(--border);display:flex;align-items:center;gap:14px;flex-shrink:0;background:var(--dark2)}
+.ch-avatar{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:#fff;flex-shrink:0;position:relative}
+.ch-info{flex:1;min-width:0}
+.ch-name{font-size:15px;font-weight:600;color:#fff}
+.ch-status{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:5px;margin-top:2px}
+.ch-status-dot{width:7px;height:7px;border-radius:50%}
+.ch-actions{display:flex;gap:8px}
+.ch-btn{width:36px;height:36px;border-radius:8px;background:rgba(255,255,255,.07);border:.5px solid var(--border);color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;transition:all .2s}
+.ch-btn:hover{background:rgba(255,255,255,.12);color:#fff}
+
+/* BOOKING CONTEXT BANNER */
+.booking-banner{padding:10px 20px;background:rgba(200,136,42,.08);border-bottom:.5px solid rgba(200,136,42,.15);display:flex;align-items:center;gap:12px;flex-shrink:0}
+.bb-icon{font-size:20px}
+.bb-info{flex:1;min-width:0}
+.bb-title{font-size:13px;font-weight:500;color:#fff}
+.bb-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.bb-btn{padding:6px 14px;background:var(--gold);color:#fff;border:none;border-radius:7px;font-size:12.5px;cursor:pointer;font-family:'Outfit',sans-serif;white-space:nowrap}
+
+/* MESSAGES AREA */
+.messages-area{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:4px}
+.messages-area::-webkit-scrollbar{width:4px}
+.messages-area::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1)}
+
+/* DATE DIVIDER */
+.date-divider{text-align:center;margin:12px 0;position:relative}
+.date-divider::before{content:'';position:absolute;top:50%;left:0;right:0;height:.5px;background:var(--border)}
+.date-divider span{background:var(--dark);padding:0 12px;font-size:12px;color:var(--muted);position:relative;z-index:1}
+
+/* MESSAGE */
+.msg-group{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}
+.msg-row{display:flex;align-items:flex-end;gap:8px}
+.msg-row.sent{flex-direction:row-reverse}
+.msg-avatar{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0;margin-bottom:2px}
+.msg-bubble{max-width:65%;padding:10px 14px;border-radius:14px;font-size:14px;line-height:1.55;position:relative;word-break:break-word}
+.msg-bubble.sent{background:var(--sent);color:#fff;border-radius:14px 14px 4px 14px}
+.msg-bubble.recv{background:var(--recv);color:rgba(255,255,255,.85);border-radius:14px 14px 14px 4px}
+.msg-time{font-size:11px;color:rgba(255,255,255,.35);margin-top:3px;display:flex;align-items:center;gap:4px}
+.msg-time.sent{justify-content:flex-end}
+.msg-read{color:#4ade80;font-size:12px}
+
+/* SPECIAL MESSAGE TYPES */
+.msg-bubble.system{background:rgba(255,255,255,.05);color:var(--muted);font-size:13px;text-align:center;border-radius:10px;padding:8px 16px;max-width:100%;border:.5px solid var(--border)}
+.msg-bubble.booking-card{background:rgba(200,136,42,.1);border:.5px solid rgba(200,136,42,.2);border-radius:12px;padding:14px;max-width:280px}
+.bc-card-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.bc-card-icon{font-size:24px}
+.bc-card-title{font-size:14px;font-weight:600;color:#fff}
+.bc-card-sub{font-size:12px;color:var(--muted);margin-top:1px}
+.bc-card-details{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.bc-card-detail{background:rgba(255,255,255,.05);border-radius:6px;padding:6px 8px}
+.bc-card-label{font-size:10.5px;color:var(--muted)}
+.bc-card-val{font-size:13px;font-weight:500;color:#fff}
+.bc-card-btn{width:100%;padding:8px;background:var(--gold);color:#fff;border:none;border-radius:7px;font-size:13px;font-weight:500;cursor:pointer;font-family:'Outfit',sans-serif}
+
+/* OFFER CARD */
+.msg-bubble.offer-card{background:rgba(27,77,126,.15);border:.5px solid rgba(27,77,126,.3);border-radius:12px;padding:14px;max-width:280px}
+.offer-title{font-size:14px;font-weight:600;color:#fff;margin-bottom:6px}
+.offer-price{font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:700;color:var(--gold);margin-bottom:6px}
+.offer-desc{font-size:13px;color:var(--muted);margin-bottom:10px;line-height:1.5}
+.offer-actions{display:flex;gap:6px}
+.offer-accept{flex:1;padding:8px;background:var(--moss);color:#fff;border:none;border-radius:7px;font-size:13px;font-weight:500;cursor:pointer;font-family:'Outfit',sans-serif}
+.offer-decline{flex:1;padding:8px;background:rgba(255,255,255,.07);color:var(--muted);border:none;border-radius:7px;font-size:13px;cursor:pointer;font-family:'Outfit',sans-serif}
+
+/* TYPING INDICATOR */
+.typing-indicator{display:flex;align-items:center;gap:8px;padding:4px 0;display:none}
+.typing-indicator.show{display:flex}
+.typing-dots{display:flex;gap:4px;padding:10px 14px;background:var(--recv);border-radius:14px}
+.typing-dot{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:typing .9s ease-in-out infinite}
+.typing-dot:nth-child(2){animation-delay:.15s}
+.typing-dot:nth-child(3){animation-delay:.3s}
+@keyframes typing{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-6px);opacity:1}}
+
+/* INPUT AREA */
+.input-area{padding:14px 20px;border-top:.5px solid var(--border);flex-shrink:0;background:var(--dark2)}
+.input-toolbar{display:flex;gap:6px;margin-bottom:10px}
+.toolbar-btn{padding:5px 12px;background:rgba(255,255,255,.06);border:.5px solid var(--border);border-radius:7px;color:var(--muted);font-size:12.5px;cursor:pointer;font-family:'Outfit',sans-serif;transition:all .2s;display:flex;align-items:center;gap:5px}
+.toolbar-btn:hover{background:rgba(255,255,255,.1);color:#fff}
+.input-row{display:flex;gap:10px;align-items:flex-end}
+.msg-input{flex:1;padding:11px 16px;background:rgba(255,255,255,.07);border:.5px solid var(--border);border-radius:10px;color:#fff;font-size:14px;font-family:'Outfit',sans-serif;outline:none;resize:none;max-height:120px;min-height:44px;transition:all .2s;line-height:1.5}
+.msg-input::placeholder{color:var(--muted)}
+.msg-input:focus{border-color:rgba(27,77,126,.5);background:rgba(255,255,255,.09)}
+.send-btn{width:44px;height:44px;border-radius:10px;background:var(--blue);border:none;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:18px;transition:all .2s;flex-shrink:0}
+.send-btn:hover{background:#133d66;transform:scale(1.05)}
+.send-btn:disabled{background:rgba(255,255,255,.1);cursor:not-allowed;transform:none}
+
+/* ===== RIGHT — PROFILE PANEL ===== */
+.profile-panel{width:280px;background:var(--dark2);border-left:.5px solid var(--border);display:flex;flex-direction:column;overflow-y:auto;flex-shrink:0}
+.profile-panel::-webkit-scrollbar{width:3px}
+.profile-panel::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1)}
+.pp-header{padding:20px;text-align:center;border-bottom:.5px solid var(--border)}
+.pp-avatar{width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;color:#fff;margin:0 auto 12px;border:3px solid rgba(255,255,255,.1)}
+.pp-name{font-size:16px;font-weight:600;color:#fff;margin-bottom:4px}
+.pp-role{font-size:12.5px;color:var(--muted);margin-bottom:10px}
+.pp-status{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;padding:4px 12px;border-radius:20px;margin-bottom:14px}
+.pps-online{background:rgba(74,222,128,.1);color:#4ade80}
+.pps-busy{background:rgba(200,136,42,.1);color:var(--gold)}
+.pps-offline{background:rgba(107,114,128,.1);color:#9ca3af}
+.pp-action-btns{display:flex;gap:6px;justify-content:center}
+.pp-action-btn{padding:7px 14px;border-radius:8px;font-size:12.5px;cursor:pointer;font-family:'Outfit',sans-serif;transition:all .2s;border:none;font-weight:500}
+.pp-btn-view{background:rgba(255,255,255,.07);color:rgba(255,255,255,.7)}
+.pp-btn-book{background:var(--blue);color:#fff}
+.pp-btn-block{background:rgba(160,60,50,.15);color:#fca5a5}
+.pp-section{padding:16px 20px;border-bottom:.5px solid var(--border)}
+.pp-section-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin-bottom:12px}
+.pp-info-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:13.5px}
+.pp-info-icon{font-size:15px;flex-shrink:0;width:20px;text-align:center}
+.pp-info-label{color:var(--muted);flex:1}
+.pp-info-val{color:#fff;font-weight:500}
+.pp-gig-mini{background:rgba(255,255,255,.04);border:.5px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:8px;cursor:pointer;transition:all .2s}
+.pp-gig-mini:hover{background:rgba(255,255,255,.07)}
+.pp-gig-name{font-size:13px;font-weight:500;color:#fff;margin-bottom:3px}
+.pp-gig-price{font-size:12px;color:var(--gold)}
+.star-rating{color:var(--gold);font-size:12px}
+
+/* EMPTY STATE */
+.empty-chat{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted);padding:40px}
+.empty-chat-icon{font-size:64px;margin-bottom:16px;opacity:.5}
+.empty-chat-title{font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:700;color:rgba(255,255,255,.6);margin-bottom:8px}
+.empty-chat-sub{font-size:14px;text-align:center;line-height:1.6;max-width:300px}
+
+/* NEW CHAT MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:2000;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.modal-overlay.open{display:flex}
+.modal-box{background:#0f1f38;border:.5px solid var(--border);border-radius:14px;width:100%;max-width:480px;padding:28px}
+.modal-title{font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:700;color:#fff;margin-bottom:6px}
+.modal-sub{font-size:13.5px;color:var(--muted);margin-bottom:20px}
+.modal-input{width:100%;padding:11px 15px;background:rgba(255,255,255,.07);border:.5px solid var(--border);border-radius:9px;color:#fff;font-size:14px;font-family:'Outfit',sans-serif;outline:none;margin-bottom:10px}
+.modal-input::placeholder{color:rgba(255,255,255,.3)}
+.modal-input:focus{border-color:rgba(200,136,42,.4)}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.modal-btn-cancel{padding:10px 18px;background:rgba(255,255,255,.07);border:.5px solid var(--border);border-radius:8px;color:var(--muted);cursor:pointer;font-family:'Outfit',sans-serif}
+.modal-btn-start{padding:10px 22px;background:var(--blue);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;font-family:'Outfit',sans-serif}
+
+/* TOAST */
+.toasts{position:fixed;top:70px;right:20px;z-index:3000;display:flex;flex-direction:column;gap:6px}
+.toast{background:var(--dark2);border:.5px solid var(--border);border-radius:8px;padding:10px 16px;font-size:13.5px;color:#fff;max-width:280px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.toast.t-success{border-left:3px solid #4ade80}
+.toast.t-error{border-left:3px solid #fc8181}
+.toast.t-info{border-left:3px solid #7eb8f7}
+
+@media(max-width:1100px){.profile-panel{display:none}}
+@media(max-width:768px){.conv-panel{width:72px}.conv-name,.conv-preview,.ci-meta{display:none}.ci-avatar{width:40px;height:40px}.conv-item{padding:10px;justify-content:center}}
+</style>
+<meta name="description" content="Chat with service providers on RaahiBazar to discuss booking details, travel plans, and service customization.">
+</head>
+<body>
+<div class="toasts" id="toasts"></div>
+
+<!-- NAV -->
+<nav class="nav">
+    <a href="index.html" class="nav-logo">Raahi<span>Bazar</span></a>
+    <div style="font-size:14px;font-weight:500;color:#fff">Messages</div>
+    <div class="nav-right">
+        <a href="dashboard.html" class="nav-btn nb-ghost" style="text-decoration:none">Dashboard</a>
+        <a href="index.html" class="nav-btn nb-ghost" style="text-decoration:none">Home</a>
+    </div>
+</nav>
+
+<div class="chat-app">
+
+    <!-- LEFT — CONVERSATIONS -->
+    <div class="conv-panel">
+        <div class="conv-header">
+            <h1>Messages</h1>
+            <input class="conv-search" type="text" placeholder="Search conversations..." id="convSearch" oninput="filterConvs()">
+        </div>
+        <div class="conv-tabs">
+            <button class="ctab active" onclick="filterByTab('all',this)">All</button>
+            <button class="ctab" onclick="filterByTab('unread',this)">Unread</button>
+            <button class="ctab" onclick="filterByTab('bookings',this)">Bookings</button>
+        </div>
+        <div class="conv-list" id="convList"></div>
+        <button class="new-chat-btn" onclick="openNewChat()">+ New Message</button>
+    </div>
+
+    <!-- MIDDLE — CHAT -->
+    <div class="chat-panel" id="chatPanel">
+        <!-- EMPTY STATE -->
+        <div class="empty-chat" id="emptyChat">
+            <div class="empty-chat-icon">💬</div>
+            <div class="empty-chat-title">Your Messages</div>
+            <div class="empty-chat-sub">Select a conversation to start chatting with a provider or customer</div>
+        </div>
+
+        <!-- CHAT HEADER (hidden until conv selected) -->
+        <div class="chat-header" id="chatHeader" style="display:none">
+            <div class="ch-avatar" id="ch-avatar">?</div>
+            <div class="ch-info">
+                <div class="ch-name" id="ch-name">Name</div>
+                <div class="ch-status">
+                    <div class="ch-status-dot" id="ch-status-dot"></div>
+                    <span id="ch-status-text">Offline</span>
+                </div>
+            </div>
+            <div class="ch-actions">
+                <button class="ch-btn" onclick="callProvider()" title="Voice Call">📞</button>
+                <button class="ch-btn" onclick="viewProfile()" title="View Profile">👤</button>
+                <button class="ch-btn" onclick="sendBookingCard()" title="Send Booking">📅</button>
+            </div>
+        </div>
+
+        <!-- BOOKING BANNER -->
+        <div class="booking-banner" id="bookingBanner" style="display:none">
+            <div class="bb-icon">📋</div>
+            <div class="bb-info">
+                <div class="bb-title" id="bb-title">Booking Context</div>
+                <div class="bb-sub" id="bb-sub">Related booking details</div>
+            </div>
+            <button class="bb-btn" onclick="viewBooking()">View Booking</button>
+        </div>
+
+        <!-- MESSAGES -->
+        <div class="messages-area" id="messagesArea" style="display:none"></div>
+
+        <!-- TYPING -->
+        <div class="typing-indicator" id="typingIndicator" style="padding:0 20px 8px;display:none">
+            <div class="msg-avatar" id="typing-avatar" style="width:28px;height:28px;font-size:11px">?</div>
+            <div class="typing-dots">
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+            </div>
+        </div>
+
+        <!-- INPUT -->
+        <div class="input-area" id="inputArea" style="display:none">
+            <div class="input-toolbar">
+                <button class="toolbar-btn" onclick="sendOffer()">💰 Send Offer</button>
+                <button class="toolbar-btn" onclick="sendBookingCard()">📅 Booking</button>
+                <button class="toolbar-btn" onclick="sendLocation()">📍 Location</button>
+                <button class="toolbar-btn" onclick="sendQuickReply('I will be there on time!')">⚡ Quick Reply</button>
+            </div>
+            <div class="input-row">
+                <textarea class="msg-input" id="msgInput" placeholder="Type a message..." rows="1" onkeypress="handleKeyPress(event)" oninput="autoResize(this);handleTyping()"></textarea>
+                <button class="send-btn" id="sendBtn" onclick="sendMessage()">➤</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT — PROFILE -->
+    <div class="profile-panel" id="profilePanel">
+        <div style="padding:20px;text-align:center;color:var(--muted)">
+            <div style="font-size:48px;margin-bottom:10px;opacity:.4">👤</div>
+            <div style="font-size:14px">Select a conversation</div>
+        </div>
+    </div>
+</div>
+
+<!-- NEW CHAT MODAL -->
+<div class="modal-overlay" id="newChatModal">
+    <div class="modal-box">
+        <div class="modal-title">New Message</div>
+        <div class="modal-sub">Start a conversation with a provider or customer</div>
+        <input class="modal-input" type="text" id="newChatSearch" placeholder="Search by name or email..." oninput="searchUsers()">
+        <div id="userSearchResults" style="max-height:200px;overflow-y:auto"></div>
+        <div class="modal-actions">
+            <button class="modal-btn-cancel" onclick="closeNewChat()">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<!-- OFFER MODAL -->
+<div class="modal-overlay" id="offerModal">
+    <div class="modal-box">
+        <div class="modal-title">Send Custom Offer</div>
+        <div class="modal-sub">Send a custom price offer to this customer</div>
+        <input class="modal-input" type="number" id="offer-price" placeholder="Price in PKR (e.g. 15000)">
+        <input class="modal-input" type="text" id="offer-desc" placeholder="What does this offer include?">
+        <input class="modal-input" type="text" id="offer-delivery" placeholder="Delivery time (e.g. 2 days, same day)">
+        <div class="modal-actions">
+            <button class="modal-btn-cancel" onclick="closeModal('offerModal')">Cancel</button>
+            <button class="modal-btn-start" onclick="confirmSendOffer()">Send Offer</button>
+        </div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script>
+var BACKEND = ((location.protocol==='file:'||/^550\d$/.test(location.port))?'http://localhost:5000':'');
+var currentUser = JSON.parse(localStorage.getItem('raahibazar_user') || 'null');
+var activeConv = null;
+var allConvs = [];
+var partnersCache = {};
+var currentConvMessages = [];
+var pollTimer = null;
+var searchUserPick = {};
+var supabaseClient = null;
+var realtimeChannel = null;
+var convRefreshTimer = null;
+var useRealtime = false;
+
+function rowInvolvesPartner(row, partnerId) {
+  if (!row || !partnerId || !currentUser) return false;
+  var me = currentUser.id;
+  var a = String(row.sender_id || '');
+  var b = String(row.receiver_id || '');
+  return (a === me && b === partnerId) || (a === partnerId && b === me);
+}
+
+function scheduleConvRefresh() {
+  if (convRefreshTimer) clearTimeout(convRefreshTimer);
+  convRefreshTimer = setTimeout(function () {
+    convRefreshTimer = null;
+    loadConversations();
+  }, 350);
+}
+
+function onMessagesRealtime(payload) {
+  var row = payload.new || payload.old;
+  if (!row) return;
+  scheduleConvRefresh();
+  if (activeConv && rowInvolvesPartner(row, activeConv.partnerId)) {
+    loadMessages(true);
+  }
+}
+
+function unsubscribeMessagesRealtime() {
+  if (realtimeChannel && supabaseClient) {
+    try {
+      supabaseClient.removeChannel(realtimeChannel);
+    } catch (e) {}
+    realtimeChannel = null;
+  }
+}
+
+function subscribeMessagesRealtime() {
+  unsubscribeMessagesRealtime();
+  if (!supabaseClient || !currentUser || !currentUser.id) return;
+  var uid = String(currentUser.id);
+  var filterRecv = 'receiver_id=eq.' + uid;
+  var filterSend = 'sender_id=eq.' + uid;
+  realtimeChannel = supabaseClient
+    .channel('RaahiBazar-messages-' + uid)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: filterRecv }, onMessagesRealtime)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: filterSend }, onMessagesRealtime)
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', filter: filterRecv }, onMessagesRealtime)
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', filter: filterSend }, onMessagesRealtime)
+    .subscribe();
+}
+
+async function initSupabaseRealtime() {
+  try {
+    var r = await fetch(BACKEND + '/api/config/supabase');
+    var d = await r.json();
+    if (!d.url || !d.anonKey) return false;
+    var g = window.supabase;
+    var createClientFn =
+      g && typeof g.createClient === 'function'
+        ? g.createClient
+        : g && g.default && typeof g.default.createClient === 'function'
+          ? g.default.createClient
+          : null;
+    if (!createClientFn) return false;
+    supabaseClient = createClientFn(d.url, d.anonKey, {
+      realtime: { params: { eventsPerSecond: 20 } }
+    });
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function hashColor(str) {
+  var h = 0;
+  for (var i = 0; i < str.length; i++) h = str.charCodeAt(i) + ((h << 5) - h);
+  var colors = ['#1b4d7e', '#c8882a', '#2e6e45', '#a03c32', '#6040a0', '#1e788c'];
+  return colors[Math.abs(h) % colors.length];
+}
+function initials(name) {
+  if (!name) return '?';
+  var p = name.trim().split(/\s+/);
+  return (p[0][0] + (p[1] ? p[1][0] : '')).toUpperCase().slice(0, 2);
+}
+function escapeHtml(s) {
+  if (s == null) return '';
+  var d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+function formatRelativeTime(iso) {
+  if (!iso) return '';
+  var d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  var diff = Date.now() - d.getTime();
+  if (diff < 60000) return 'Just now';
+  if (diff < 3600000) return Math.floor(diff / 60000) + 'm ago';
+  if (diff < 86400000) return Math.floor(diff / 3600000) + 'h ago';
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+function formatMsgTime(iso) {
+  if (!iso) return '';
+  var d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  return d.toLocaleString(undefined, { hour: '2-digit', minute: '2-digit', month: 'short', day: 'numeric' });
+}
+function dayKey(iso) {
+  if (!iso) return '';
+  var d = new Date(iso);
+  return isNaN(d.getTime()) ? '' : d.toDateString();
+}
+
+function convFromApi(row) {
+  var pid = row.partner_id;
+  var name = row.partner_name || 'User';
+  return {
+    id: 'conv_' + pid,
+    partnerId: pid,
+    name: name,
+    role: row.partner_type || 'User',
+    avatar: initials(name),
+    color: hashColor(String(pid)),
+    status: 'offline',
+    lastMsg: row.last_message || '',
+    time: formatRelativeTime(row.last_time),
+    unread: row.unread || 0,
+    type: row.gig_id ? 'booking' : 'inquiry',
+    gigTitle: null,
+    gigId: row.gig_id || null,
+    bookingRef: null
+  };
+}
+
+function buildConvFromUser(user, gigId, gigTitle) {
+  var pid = user.id;
+  var name = user.name || 'User';
+  return {
+    id: 'conv_' + pid,
+    partnerId: pid,
+    name: name,
+    role: user.user_type || 'User',
+    avatar: initials(name),
+    color: hashColor(String(pid)),
+    status: 'offline',
+    lastMsg: '',
+    time: 'Now',
+    unread: 0,
+    type: gigId ? 'booking' : 'inquiry',
+    gigTitle: gigTitle || null,
+    gigId: gigId || null,
+    bookingRef: null
+  };
+}
+
+async function loadConversations() {
+  try {
+    var r = await fetch(BACKEND + '/api/chat/conversations/' + currentUser.id);
+    var d = await r.json();
+    if (!d.success) {
+      toast(d.error || 'Could not load conversations', 't-error');
+      return;
+    }
+    allConvs = (d.conversations || []).map(convFromApi);
+    partnersCache = {};
+    allConvs.forEach(function (c) {
+      partnersCache[c.partnerId] = c;
+    });
+    if (activeConv) {
+      var pid = activeConv.partnerId;
+      var found = allConvs.find(function (c) {
+        return c.partnerId === pid;
+      });
+      if (found) {
+        found.unread = 0;
+        activeConv = found;
+        partnersCache[pid] = found;
+      }
+    }
+    renderConvList(allConvs);
+  } catch (e) {
+    toast('Cannot reach chat server. Is the API running?', 't-error');
+  }
+}
+
+function stopPoll() {
+  if (pollTimer) {
+    clearInterval(pollTimer);
+    pollTimer = null;
+  }
+}
+function startPoll() {
+  stopPoll();
+  pollTimer = setInterval(function () {
+    if (activeConv) loadMessages(true);
+  }, 4000);
+}
+
+function apiMsgToUi(m) {
+  var mine = m.sender_id === currentUser.id;
+  var t = formatMsgTime(m.created_at);
+  var mt = m.msg_type || 'text';
+  if (mt === 'offer' && m.offer_price != null) {
+    return {
+      id: m.id,
+      sender: mine ? 'me' : 'them',
+      type: 'offer-card',
+      price: 'Rs ' + m.offer_price,
+      desc: m.offer_desc || m.message || '',
+      delivery: '',
+      time: t,
+      read: m.is_read,
+      raw: m,
+      status: 'pending'
+    };
+  }
+  return {
+    id: m.id,
+    sender: mine ? 'me' : 'them',
+    text: m.message || '',
+    time: t,
+    read: m.is_read,
+    raw: m
+  };
+}
+
+async function loadMessages(silent) {
+  if (!activeConv) return;
+  try {
+    var r = await fetch(BACKEND + '/api/chat/messages/' + currentUser.id + '/' + activeConv.partnerId);
+    var d = await r.json();
+    if (!d.success) return;
+    currentConvMessages = (d.messages || []).map(apiMsgToUi);
+    renderMessages();
+    scrollToBottom();
+  } catch (e) {}
+}
+
+function openConvByPartnerId(pid) {
+  var c = partnersCache[pid];
+  if (c) openConv(c);
+}
+
+function openConv(conv) {
+  if (typeof conv === 'string') {
+    try {
+      conv = JSON.parse(conv.replace(/'/g, '"'));
+    } catch (e) {
+      return;
+    }
+  }
+  activeConv = conv;
+  conv.unread = 0;
+  partnersCache[conv.partnerId] = conv;
+  renderConvList(allConvs);
+
+  document.getElementById('emptyChat').style.display = 'none';
+  document.getElementById('chatHeader').style.display = 'flex';
+  document.getElementById('messagesArea').style.display = 'flex';
+  document.getElementById('inputArea').style.display = 'block';
+
+  document.getElementById('ch-avatar').style.background = conv.color;
+  document.getElementById('ch-avatar').textContent = conv.avatar;
+  document.getElementById('ch-name').textContent = conv.name;
+  document.getElementById('ch-status-dot').style.background = '#6b7280';
+  document.getElementById('ch-status-text').textContent = 'RaahiBazar chat';
+
+  if (conv.bookingRef) {
+    document.getElementById('bookingBanner').style.display = 'flex';
+    document.getElementById('bb-title').textContent = conv.gigTitle || 'Booking';
+    document.getElementById('bb-sub').textContent = 'Ref: ' + conv.bookingRef;
+  } else if (conv.gigId && conv.gigTitle) {
+    document.getElementById('bookingBanner').style.display = 'flex';
+    document.getElementById('bb-title').textContent = conv.gigTitle;
+    document.getElementById('bb-sub').textContent = 'Conversation about this gig';
+  } else {
+    document.getElementById('bookingBanner').style.display = 'none';
+  }
+
+  loadMessages(false);
+  updateProfilePanel(conv);
+  if (!useRealtime) startPoll();
+}
+
+function renderConvList(convs) {
+  var el = document.getElementById('convList');
+  if (!convs.length) {
+    el.innerHTML =
+      '<div style="text-align:center;padding:32px;color:var(--muted);font-size:13.5px">No conversations yet</div>';
+    return;
+  }
+  el.innerHTML = convs
+    .map(function (c) {
+      var statusDot = { online: 'dot-online', busy: 'dot-busy', offline: 'dot-offline' }[c.status] || 'dot-offline';
+      var typeClass = { booking: 'ctb-booking', inquiry: 'ctb-inquiry', support: 'ctb-support' }[c.type] || 'ctb-inquiry';
+      var typeText = { booking: 'Booking', inquiry: 'Inquiry', support: 'Support' }[c.type] || 'Chat';
+      var isActive = activeConv && activeConv.partnerId === c.partnerId;
+      var safePreview = escapeHtml((c.lastMsg || '').slice(0, 80));
+      return (
+        '<div class="conv-item' +
+        (c.unread ? ' unread' : '') +
+        (isActive ? ' active' : '') +
+        '" data-partner-id="' +
+        c.partnerId +
+        '" onclick="openConvByPartnerId(this.dataset.partnerId)" id="conv-' +
+        c.partnerId +
+        '">' +
+        '<div class="ci-avatar" style="background:' +
+        c.color +
+        '">' +
+        escapeHtml(c.avatar) +
+        '<div class="ci-online-dot ' +
+        statusDot +
+        '"></div>' +
+        '</div>' +
+        '<div class="ci-info">' +
+        '<div class="conv-name">' +
+        escapeHtml(c.name) +
+        '</div>' +
+        '<div class="conv-preview">' +
+        safePreview +
+        '</div>' +
+        '</div>' +
+        '<div class="ci-meta">' +
+        '<div class="conv-time">' +
+        escapeHtml(c.time) +
+        '</div>' +
+        (c.unread ? '<div class="unread-badge">' + c.unread + '</div>' : '') +
+        '<span class="conv-type-badge ' +
+        typeClass +
+        '">' +
+        typeText +
+        '</span>' +
+        '</div>' +
+        '</div>'
+      );
+    })
+    .join('');
+}
+
+function renderMessages() {
+  var area = document.getElementById('messagesArea');
+  if (!currentConvMessages.length) {
+    area.innerHTML =
+      '<div style="text-align:center;padding:40px;color:var(--muted);font-size:14px">No messages yet. Say hello!</div>';
+    return;
+  }
+  var html = '';
+  var lastDay = '';
+  currentConvMessages.forEach(function (msg) {
+    var dk = msg.raw && msg.raw.created_at ? dayKey(msg.raw.created_at) : '';
+    if (dk && dk !== lastDay) {
+      lastDay = dk;
+      html +=
+        '<div class="date-divider"><span>' +
+        escapeHtml(new Date(msg.raw.created_at).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })) +
+        '</span></div>';
+    }
+    if (msg.type === 'offer-card') {
+      html +=
+        '<div class="msg-row ' +
+        (msg.sender === 'me' ? 'sent' : '') +
+        '">' +
+        (msg.sender !== 'me'
+          ? '<div class="msg-avatar" style="background:' + activeConv.color + '">' + escapeHtml(activeConv.avatar) + '</div>'
+          : '') +
+        '<div>' +
+        '<div class="msg-bubble offer-card">' +
+        '<div class="offer-title">Custom Offer</div>' +
+        '<div class="offer-price">' +
+        escapeHtml(msg.price) +
+        '</div>' +
+        '<div class="offer-desc">' +
+        escapeHtml(msg.desc) +
+        '</div>' +
+        (msg.sender === 'me'
+          ? ''
+          : '<div class="offer-actions"><button class="offer-accept" onclick="acceptOffer(this)">Accept</button><button class="offer-decline" onclick="declineOffer(this)">Decline</button></div>') +
+        '</div>' +
+        '<div class="msg-time ' +
+        (msg.sender === 'me' ? 'sent' : '') +
+        '">' +
+        escapeHtml(msg.time) +
+        (msg.sender === 'me' ? '<span class="msg-read">' + (msg.read ? '✓✓' : '✓') + '</span>' : '') +
+        '</div>' +
+        '</div></div>';
+    } else {
+      html +=
+        '<div class="msg-row ' +
+        (msg.sender === 'me' ? 'sent' : '') +
+        '">' +
+        (msg.sender !== 'me'
+          ? '<div class="msg-avatar" style="background:' + activeConv.color + '">' + escapeHtml(activeConv.avatar) + '</div>'
+          : '') +
+        '<div>' +
+        '<div class="msg-bubble ' +
+        (msg.sender === 'me' ? 'sent' : 'recv') +
+        '">' +
+        escapeHtml(msg.text).replace(/\n/g, '<br>') +
+        '</div>' +
+        '<div class="msg-time ' +
+        (msg.sender === 'me' ? 'sent' : '') +
+        '">' +
+        escapeHtml(msg.time) +
+        (msg.sender === 'me' ? '<span class="msg-read">' + (msg.read ? '✓✓' : '✓') + '</span>' : '') +
+        '</div>' +
+        '</div>' +
+        (msg.sender === 'me'
+          ? '<div class="msg-avatar" style="background:var(--blue)">' + escapeHtml((currentUser.name || 'U').charAt(0).toUpperCase()) + '</div>'
+          : '') +
+        '</div>';
+    }
+  });
+  area.innerHTML = html;
+}
+
+async function sendMessage() {
+  var input = document.getElementById('msgInput');
+  var text = input.value.trim();
+  if (!text || !activeConv) return;
+  var payload = {
+    sender_id: currentUser.id,
+    receiver_id: activeConv.partnerId,
+    message: text,
+    gig_id: activeConv.gigId || null,
+    msg_type: 'text'
+  };
+  try {
+    var r = await fetch(BACKEND + '/api/chat/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    var d = await r.json();
+    if (!r.ok) {
+      toast(d.error || 'Message not sent', 't-error');
+      return;
+    }
+    input.value = '';
+    input.style.height = '44px';
+    activeConv.lastMsg = text;
+    activeConv.time = 'Just now';
+    await loadMessages(false);
+    await loadConversations();
+  } catch (e) {
+    toast('Network error', 't-error');
+  }
+}
+
+function handleKeyPress(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function autoResize(el) {
+  el.style.height = '44px';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+function handleTyping() {}
+
+function sendQuickReply(text) {
+  document.getElementById('msgInput').value = text;
+  sendMessage();
+}
+
+function sendOffer() {
+  if (!activeConv) {
+    toast('Select a conversation first', 't-error');
+    return;
+  }
+  document.getElementById('offerModal').classList.add('open');
+}
+
+async function confirmSendOffer() {
+  var price = document.getElementById('offer-price').value;
+  var desc = document.getElementById('offer-desc').value.trim();
+  var delivery = document.getElementById('offer-delivery').value.trim();
+  if (!price || !desc) {
+    toast('Please fill in price and description', 't-error');
+    return;
+  }
+  if (!activeConv) return;
+  var msgText = 'Custom offer: Rs ' + price + ' — ' + desc + (delivery ? ' · Delivery: ' + delivery : '');
+  var payload = {
+    sender_id: currentUser.id,
+    receiver_id: activeConv.partnerId,
+    message: msgText,
+    msg_type: 'offer',
+    offer_price: parseFloat(price),
+    offer_desc: desc,
+    gig_id: activeConv.gigId || null
+  };
+  try {
+    var r = await fetch(BACKEND + '/api/chat/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    var d = await r.json();
+    if (!r.ok) {
+      toast(d.error || 'Could not send offer', 't-error');
+      return;
+    }
+    closeModal('offerModal');
+    document.getElementById('offer-price').value = '';
+    document.getElementById('offer-desc').value = '';
+    document.getElementById('offer-delivery').value = '';
+    await loadMessages(false);
+    await loadConversations();
+    toast('Offer sent', 't-info');
+  } catch (e) {
+    toast('Network error', 't-error');
+  }
+}
+
+async function sendBookingCard() {
+  if (!activeConv) {
+    toast('Select a conversation first', 't-error');
+    return;
+  }
+  var text =
+    '📋 Booking note: ' +
+    (activeConv.gigTitle || 'Service') +
+    ' — open My Bookings on RaahiBazar for full details and payment status.';
+  var payload = {
+    sender_id: currentUser.id,
+    receiver_id: activeConv.partnerId,
+    message: text,
+    msg_type: 'text',
+    gig_id: activeConv.gigId || null
+  };
+  try {
+    var r = await fetch(BACKEND + '/api/chat/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    var d = await r.json();
+    if (!r.ok) {
+      toast(d.error || 'Not sent', 't-error');
+      return;
+    }
+    await loadMessages(false);
+    await loadConversations();
+    toast('Booking note sent', 't-info');
+  } catch (e) {
+    toast('Network error', 't-error');
+  }
+}
+
+function sendLocation() {
+  if (!activeConv) {
+    toast('Select a conversation first', 't-error');
+    return;
+  }
+  if (!navigator.geolocation) {
+    toast('Location not supported', 't-error');
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    function (pos) {
+      var text =
+        'My location: ' +
+        pos.coords.latitude.toFixed(4) +
+        ', ' +
+        pos.coords.longitude.toFixed(4) +
+        '\nhttps://maps.google.com/?q=' +
+        pos.coords.latitude +
+        ',' +
+        pos.coords.longitude;
+      document.getElementById('msgInput').value = text;
+      sendMessage();
+    },
+    function () {
+      toast('Could not get location', 't-error');
+    }
+  );
+}
+
+function acceptOffer(btn) {
+  if (btn && btn.closest) btn.closest('.offer-actions').innerHTML = '<div style="font-size:12.5px;color:#4ade80;font-weight:500">Accepted</div>';
+  sendQuickReply('I accept this offer. Please confirm next steps on RaahiBazar.');
+  toast('Offer accepted', 't-info');
+}
+
+function declineOffer(btn) {
+  if (btn && btn.closest) btn.closest('.offer-actions').innerHTML = '<div style="font-size:12.5px;color:#fc8181">Declined</div>';
+  toast('Offer declined', 't-info');
+}
+
+function updateProfilePanel(conv) {
+  var statusClass = { online: 'pps-online', busy: 'pps-busy', offline: 'pps-offline' }[conv.status] || 'pps-offline';
+  var statusText = { online: 'Online Now', busy: 'In a Session', offline: 'Offline' }[conv.status] || 'Offline';
+  document.getElementById('profilePanel').innerHTML =
+    '<div class="pp-header">' +
+    '<div class="pp-avatar" style="background:' +
+    conv.color +
+    '">' +
+    escapeHtml(conv.avatar) +
+    '</div>' +
+    '<div class="pp-name">' +
+    escapeHtml(conv.name) +
+    '</div>' +
+    '<div class="pp-role">' +
+    escapeHtml(conv.role) +
+    '</div>' +
+    '<div class="pp-status ' +
+    statusClass +
+    '"><div style="width:7px;height:7px;border-radius:50%;background:currentColor"></div>' +
+    statusText +
+    '</div>' +
+    '<div class="pp-action-btns">' +
+    '<button class="pp-action-btn pp-btn-view" onclick="viewProfile()">Gig</button>' +
+    (conv.gigId
+      ? '<button class="pp-action-btn pp-btn-book" onclick="location.href=\'booking.html?id=' + conv.gigId + '\'">Book</button>'
+      : '') +
+    '<button class="pp-action-btn pp-btn-block" onclick="blockUser()">Block</button>' +
+    '</div>' +
+    '</div>' +
+    '<div class="pp-section">' +
+    '<div class="pp-section-title">Quick Actions</div>' +
+    '<div style="display:flex;flex-direction:column;gap:6px">' +
+    '<button class="pp-action-btn pp-btn-view" style="width:100%;text-align:left;padding:10px 14px" onclick="sendOffer()">Send Offer</button>' +
+    '<button class="pp-action-btn pp-btn-view" style="width:100%;text-align:left;padding:10px 14px" onclick="sendBookingCard()">Booking note</button>' +
+    '<button class="pp-action-btn pp-btn-view" style="width:100%;text-align:left;padding:10px 14px" onclick="reportUser()">Report</button>' +
+    '</div>' +
+    '</div>';
+}
+
+function filterByTab(type, btn) {
+  document.querySelectorAll('.ctab').forEach(function (b) {
+    b.classList.remove('active');
+  });
+  btn.classList.add('active');
+  var filtered =
+    type === 'all'
+      ? allConvs
+      : type === 'unread'
+        ? allConvs.filter(function (c) {
+            return c.unread > 0;
+          })
+        : allConvs.filter(function (c) {
+            return c.type === 'booking';
+          });
+  renderConvList(filtered);
+}
+
+function filterConvs() {
+  var q = document.getElementById('convSearch').value.toLowerCase();
+  var filtered = allConvs.filter(function (c) {
+    return (c.name + ' ' + (c.gigTitle || '') + ' ' + (c.lastMsg || '')).toLowerCase().includes(q);
+  });
+  renderConvList(filtered);
+}
+
+function openNewChat() {
+  document.getElementById('newChatModal').classList.add('open');
+  document.getElementById('newChatSearch').value = '';
+  searchUserPick = {};
+  document.getElementById('userSearchResults').innerHTML =
+    '<div style="text-align:center;padding:16px;color:var(--muted);font-size:13px">Type to search users</div>';
+}
+
+function closeNewChat() {
+  document.getElementById('newChatModal').classList.remove('open');
+}
+
+async function searchUsers() {
+  var q = document.getElementById('newChatSearch').value.trim().toLowerCase();
+  var el = document.getElementById('userSearchResults');
+  if (!q) {
+    el.innerHTML = '<div style="text-align:center;padding:16px;color:var(--muted);font-size:13px">Type to search</div>';
+    return;
+  }
+  try {
+    var res = await fetch(BACKEND + '/api/users');
+    var data = await res.json();
+    var users = (data.users || [])
+      .filter(function (u) {
+        return u.id !== currentUser.id && (u.name + ' ' + u.email).toLowerCase().includes(q);
+      })
+      .slice(0, 8);
+    if (!users.length) {
+      el.innerHTML = '<div style="text-align:center;padding:16px;color:var(--muted);font-size:13px">No users found</div>';
+      return;
+    }
+    searchUserPick = {};
+    users.forEach(function (u) {
+      searchUserPick[u.id] = u;
+    });
+    el.innerHTML = users
+      .map(function (u) {
+        var init = (u.name || 'U').charAt(0).toUpperCase();
+        return (
+          '<div style="display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;cursor:pointer" onmouseover="this.style.background=\'rgba(255,255,255,.06)\'" onmouseout="this.style.background=\'transparent\'" onclick="pickSearchUser(\'' +
+          u.id +
+          '\')">' +
+          '<div style="width:36px;height:36px;border-radius:50%;background:var(--blue);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff">' +
+          init +
+          '</div>' +
+          '<div><div style="font-size:13.5px;font-weight:500;color:#fff">' +
+          escapeHtml(u.name) +
+          '</div><div style="font-size:12px;color:var(--muted)">' +
+          escapeHtml(u.user_type) +
+          ' · ' +
+          escapeHtml(u.email) +
+          '</div></div>' +
+          '</div>'
+        );
+      })
+      .join('');
+  } catch (e) {
+    el.innerHTML = '<div style="text-align:center;padding:16px;color:var(--muted);font-size:13px">Cannot connect to server</div>';
+  }
+}
+
+function pickSearchUser(id) {
+  var u = searchUserPick[id];
+  if (!u) return;
+  startNewChatWithUser(u);
+}
+
+function startNewChatWithUser(u) {
+  closeNewChat();
+  if (u.id === currentUser.id) {
+    toast('You cannot message yourself', 't-error');
+    return;
+  }
+  var newConv = buildConvFromUser(u, null, null);
+  if (!allConvs.find(function (c) {
+    return c.partnerId === u.id;
+  })) {
+    allConvs.unshift(newConv);
+  }
+  partnersCache[u.id] = newConv;
+  renderConvList(allConvs);
+  openConv(newConv);
+}
+
+async function openConversationFromGig(gigId) {
+  try {
+    var gr = await fetch(BACKEND + '/api/gigs/' + gigId);
+    var gd = await gr.json();
+    if (!gd.success || !gd.gig) {
+      return false;
+    }
+    var g = gd.gig;
+    var pid = g.provider_id || g.user_id || g.owner_id || null;
+    if (!pid) {
+      return false;
+    }
+    pid = String(pid);
+    if (pid === String(currentUser.id)) {
+      toast('You cannot message yourself', 't-info');
+      return true;
+    }
+    var pr = await fetch(BACKEND + '/api/users/profile/' + pid);
+    var pd = await pr.json();
+    if (!pd.success || !pd.user) {
+      return false;
+    }
+    var conv = buildConvFromUser(pd.user, g.id, g.title);
+    if (!allConvs.find(function (c) {
+      return String(c.partnerId) === pid;
+    })) {
+      allConvs.unshift(conv);
+    }
+    partnersCache[pid] = conv;
+    renderConvList(allConvs);
+    openConv(conv);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+async function openConversationFromUserId(uid) {
+  uid = String(uid || '');
+  if (!uid) return false;
+  if (uid === String(currentUser.id)) {
+    toast('You cannot message yourself', 't-info');
+    return true;
+  }
+  try {
+    var pr = await fetch(BACKEND + '/api/users/profile/' + uid);
+    var pd = await pr.json();
+    if (!pd.success || !pd.user) {
+      return false;
+    }
+    var conv = buildConvFromUser(pd.user, null, null);
+    if (!allConvs.find(function (c) {
+      return String(c.partnerId) === uid;
+    })) {
+      allConvs.unshift(conv);
+    }
+    partnersCache[uid] = conv;
+    renderConvList(allConvs);
+    openConv(conv);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function scrollToBottom() {
+  var area = document.getElementById('messagesArea');
+  setTimeout(function () {
+    area.scrollTop = area.scrollHeight;
+  }, 50);
+}
+
+function viewProfile() {
+  if (!activeConv || !activeConv.gigId) {
+    toast('Open a gig-related chat to jump to the listing', 't-info');
+    return;
+  }
+  location.href = 'gig-detail.html?id=' + activeConv.gigId;
+}
+
+function viewBooking() {
+  location.href = 'my-bookings.html';
+}
+
+function callProvider() {
+  toast('Voice calls are not enabled. Keep messaging on RaahiBazar.', 't-info');
+}
+
+function blockUser() {
+  if (confirm('Block this user?')) toast('Reported — blocking will be available in a future update.', 't-info');
+}
+
+function reportUser() {
+  toast('Thanks — our team will review.', 't-info');
+}
+
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+window.addEventListener('click', function (e) {
+  ['newChatModal', 'offerModal'].forEach(function (id) {
+    if (e.target.id === id) closeModal(id);
+  });
+});
+
+function toast(msg, type) {
+  var t = document.createElement('div');
+  t.className = 'toast ' + (type || 't-info');
+  t.textContent = msg;
+  document.getElementById('toasts').appendChild(t);
+  setTimeout(function () {
+    t.remove();
+  }, 3500);
+}
+
+window.addEventListener('DOMContentLoaded', async function () {
+  if (!currentUser || !currentUser.id) {
+    toast('Please log in to use messages', 't-error');
+    setTimeout(function () {
+      location.href = 'login.html';
+    }, 1500);
+    return;
+  }
+  useRealtime = await initSupabaseRealtime();
+  if (useRealtime) {
+    subscribeMessagesRealtime();
+  }
+  await loadConversations();
+  var params = new URLSearchParams(window.location.search);
+  var gigId = params.get('gig');
+  var uid = params.get('user') || params.get('provider');
+  var opened = false;
+  if (gigId) opened = await openConversationFromGig(gigId);
+  if (!opened && uid) opened = await openConversationFromUserId(uid);
+  if ((gigId || uid) && !opened) {
+    toast('Could not open this chat target. Please start from New Message.', 't-error');
+  }
+});
+
+window.addEventListener('beforeunload', function () {
+  unsubscribeMessagesRealtime();
+  stopPoll();
+});
+
+</script>
+
+<script>
+// Auto load user avatar on every page
+(function(){
+    var user = JSON.parse(localStorage.getItem('raahibazar_user')||'null');
+    if(!user||!user.avatar_url) return;
+    window.addEventListener('DOMContentLoaded', function(){
+        document.querySelectorAll('#navAvatar,.user-avatar,.profile-avatar,.dash-avatar').forEach(function(el){
+            if(el.tagName==='IMG'){ el.src=user.avatar_url; }
+            else {
+                el.style.backgroundImage='url('+user.avatar_url+')';
+                el.style.backgroundSize='cover';
+                el.style.backgroundPosition='center';
+                el.textContent='';
+            }
+        });
+    });
+})();
+</script>
+<script src="js/site-navigation.js"></script>
+</body>
+</html>

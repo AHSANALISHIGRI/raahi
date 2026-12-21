@@ -1,0 +1,2144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="js/auth-session.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Provider Dashboard — RaahiBazar</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/pakistan-locations.js"></script>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌍</text></svg>">
+<style>
+/* LAYOUT */
+.dash-page{min-height:100vh;background:#f4f1ec;display:block;margin-top:66px}
+
+/* SIDEBAR */
+.dash-sidebar{background:#fff;border-right:.5px solid rgba(15,13,11,.08);display:flex;flex-direction:column;position:fixed;left:0;top:66px;bottom:0;width:260px;overflow-y:auto;z-index:50}
+.dash-provider-card{padding:24px 20px;border-bottom:.5px solid rgba(15,13,11,.08);text-align:center}
+.dpc-avatar{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#1b4d7e,#2462a0);display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:700;color:#fff;margin:0 auto 12px}
+.dpc-name{font-size:15px;font-weight:600;color:#0f0d0b;margin-bottom:3px}
+.dpc-email{font-size:12.5px;color:#6b5f55;margin-bottom:10px}
+.dpc-badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:4px 12px;border-radius:20px;background:rgba(200,136,42,.1);color:#c8882a;font-weight:500;border:.5px solid rgba(200,136,42,.2)}
+.dash-nav-section{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:#6b5f55;padding:16px 20px 6px}
+.dash-nav-btn{display:flex;align-items:center;gap:10px;padding:11px 16px;margin:2px 10px;border-radius:9px;cursor:pointer;transition:all .2s;font-size:13.5px;color:#6b5f55;border:none;background:transparent;font-family:'Outfit',sans-serif;text-align:left;width:calc(100% - 20px)}
+.dash-nav-btn:hover{background:#f4f1ec;color:#0f0d0b}
+.dash-nav-btn.active{background:linear-gradient(135deg,rgba(27,77,126,.1),rgba(27,77,126,.05));color:#1b4d7e;font-weight:500}
+.dash-nav-btn .ni{font-size:16px;width:22px;text-align:center}
+.dash-nav-btn .nb{margin-left:auto;background:rgba(200,136,42,.15);color:#c8882a;font-size:10.5px;padding:2px 7px;border-radius:10px;font-weight:600}
+.dash-nav-btn .nb-red{background:rgba(160,60,50,.12);color:#a03c32}
+.dash-sidebar-bottom{margin-top:auto;padding:16px 10px;border-top:.5px solid rgba(15,13,11,.08)}
+
+/* MAIN */
+.dash-main{margin-left:260px;padding:28px 32px 60px;min-width:0;overflow:hidden;box-sizing:border-box;width:calc(100% - 260px)}
+.dash-topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;flex-wrap:wrap;gap:12px;width:100%}
+.dash-topbar h1, .dash-topbar h2{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:700;color:#0f0d0b;letter-spacing:-.5px;margin:0}
+.dash-topbar p{font-size:13.5px;color:#6b5f55;margin-top:3px}
+
+/* PANELS */
+.dash-panel{display:none}
+.dash-panel.active{display:block;animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:24px;width:100%;box-sizing:border-box}
+.stat-card{background:#fff;border:.5px solid rgba(15,13,11,.08);border-radius:12px;padding:20px;position:relative;overflow:hidden}
+.stat-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px}
+.sc-blue::after{background:linear-gradient(90deg,#1b4d7e,#2462a0)}
+.sc-gold::after{background:linear-gradient(90deg,#c8882a,#e8a84a)}
+.sc-green::after{background:linear-gradient(90deg,#2e6e45,#3d9960)}
+.sc-rose::after{background:linear-gradient(90deg,#a03c32,#c94f42)}
+.stat-icon{font-size:26px;margin-bottom:10px}
+.stat-val{font-family:'Cormorant Garamond',serif;font-size:32px;font-weight:700;color:#0f0d0b;line-height:1;margin-bottom:4px}
+.stat-label{font-size:12px;color:#6b5f55;text-transform:uppercase;letter-spacing:.6px}
+.stat-sub{font-size:12px;color:#2e6e45;margin-top:6px;font-weight:500}
+
+/* CHART BAR */
+.mini-bar-chart{display:flex;align-items:flex-end;gap:5px;height:80px;margin-top:12px}
+.mbc-bar{flex:1;border-radius:4px 4px 0 0;min-width:8px;cursor:pointer;transition:opacity .2s;position:relative}
+.mbc-bar:hover{opacity:.8}
+.mbc-labels{display:flex;gap:5px;margin-top:5px}
+.mbc-label{flex:1;text-align:center;font-size:10px;color:#6b5f55}
+
+/* CARDS */
+.dash-card{background:#fff;border:.5px solid rgba(15,13,11,.08);border-radius:12px;overflow:hidden;margin-bottom:20px}
+.dash-card-head{padding:18px 22px;border-bottom:.5px solid rgba(15,13,11,.07);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.dash-card-head h3{font-size:15px;font-weight:600;color:#0f0d0b}
+.dash-card-body{padding:22px}
+
+/* TABLE */
+.dash-table{width:100%;border-collapse:collapse;font-size:13.5px}
+.dash-table th{text-align:left;padding:10px 14px;background:#f9f5ef;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.7px;color:#6b5f55;border-bottom:.5px solid rgba(15,13,11,.08)}
+.dash-table td{padding:13px 14px;border-bottom:.5px solid rgba(15,13,11,.06);color:#2e2720;vertical-align:middle}
+.dash-table tr:last-child td{border-bottom:none}
+.dash-table tr:hover td{background:#faf7f3}
+.cell-bold{font-weight:600;color:#0f0d0b}
+.cell-mono{font-family:monospace;font-size:12px;color:#6b5f55}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:3px 9px;border-radius:20px;font-weight:500}
+.b-green{background:rgba(46,110,69,.1);color:#2e6e45;border:.5px solid rgba(46,110,69,.2)}
+.b-gold{background:rgba(200,136,42,.1);color:#c8882a;border:.5px solid rgba(200,136,42,.2)}
+.b-blue{background:rgba(27,77,126,.1);color:#1b4d7e;border:.5px solid rgba(27,77,126,.2)}
+.b-rose{background:rgba(160,60,50,.1);color:#a03c32;border:.5px solid rgba(160,60,50,.2)}
+.b-gray{background:rgba(15,13,11,.06);color:#6b5f55;border:.5px solid rgba(15,13,11,.1)}
+
+/* ACTION BTNS */
+.act-btn{padding:6px 13px;border-radius:7px;font-size:12.5px;font-weight:500;cursor:pointer;border:none;font-family:'Outfit',sans-serif;transition:all .2s}
+.ab-green{background:rgba(46,110,69,.1);color:#2e6e45;border:.5px solid rgba(46,110,69,.2)}
+.ab-green:hover{background:rgba(46,110,69,.2)}
+.ab-rose{background:rgba(160,60,50,.08);color:#a03c32;border:.5px solid rgba(160,60,50,.15)}
+.ab-rose:hover{background:rgba(160,60,50,.15)}
+.ab-blue{background:rgba(27,77,126,.08);color:#1b4d7e;border:.5px solid rgba(27,77,126,.15)}
+.ab-blue:hover{background:rgba(27,77,126,.15)}
+.ab-gold{background:rgba(200,136,42,.08);color:#c8882a;border:.5px solid rgba(200,136,42,.15)}
+.ab-gold:hover{background:rgba(200,136,42,.15)}
+
+/* SEARCH & FILTER */
+.table-filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tf-input{padding:8px 13px;border:.5px solid rgba(15,13,11,.13);border-radius:8px;font-size:13px;font-family:'Outfit',sans-serif;outline:none;color:#0f0d0b;background:#fff;width:200px}
+.tf-input:focus{border-color:#1b4d7e}
+.tf-select{padding:8px 13px;border:.5px solid rgba(15,13,11,.13);border-radius:8px;font-size:13px;font-family:'Outfit',sans-serif;outline:none;color:#0f0d0b;background:#fff;cursor:pointer}
+
+/* FORM */
+.form-group{margin-bottom:18px}
+.form-label{display:block;font-size:13px;font-weight:500;color:#2e2720;margin-bottom:7px}
+.form-label .req{color:#a03c32}
+.form-input,.form-select,.form-textarea{width:100%;padding:11px 15px;border:1.5px solid rgba(15,13,11,.13);border-radius:9px;font-size:14px;color:#0f0d0b;background:#fff;font-family:'Outfit',sans-serif;transition:all .2s;outline:none}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:#1b4d7e;box-shadow:0 0 0 3px rgba(27,77,126,.07)}
+.form-textarea{resize:vertical;min-height:100px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.form-hint{font-size:12px;color:#6b5f55;margin-top:5px}
+.keyword-input-wrap{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px;border:1.5px solid rgba(15,13,11,.13);border-radius:9px;background:#fff;min-height:48px;transition:all .2s}
+.keyword-input-wrap:focus-within{border-color:#1b4d7e;box-shadow:0 0 0 3px rgba(27,77,126,.07)}
+.keyword-chip{display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border-radius:999px;background:rgba(27,77,126,.1);border:1px solid rgba(27,77,126,.2);color:#1b4d7e;font-size:12.5px;font-weight:500}
+.keyword-chip button{border:none;background:transparent;color:#1b4d7e;cursor:pointer;font-size:14px;line-height:1;padding:0}
+.keyword-chip button:hover{color:#a03c32}
+.keyword-entry{border:none;outline:none;flex:1;min-width:160px;font-size:14px;font-family:'Outfit',sans-serif;color:#0f0d0b;padding:4px 0;background:transparent}
+.keyword-suggest-wrap{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
+.keyword-suggest-chip{border:1px dashed rgba(27,77,126,.35);background:rgba(27,77,126,.04);color:#1b4d7e;border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer;transition:all .2s}
+.keyword-suggest-chip:hover{background:rgba(27,77,126,.12)}
+.keyword-suggest-chip.active{background:rgba(46,110,69,.12);border-color:rgba(46,110,69,.35);color:#2e6e45}
+.input-prefix-wrap{display:flex;border:1.5px solid rgba(15,13,11,.13);border-radius:9px;overflow:hidden;transition:all .2s}
+.input-prefix-wrap:focus-within{border-color:#1b4d7e;box-shadow:0 0 0 3px rgba(27,77,126,.07)}
+.input-prefix{padding:11px 14px;background:#f4f1ec;color:#6b5f55;font-size:14px;border-right:.5px solid rgba(15,13,11,.1);white-space:nowrap;font-family:'Outfit',sans-serif}
+.input-prefix-wrap input{border:none;outline:none;flex:1;padding:11px 14px;font-size:14px;font-family:'Outfit',sans-serif;background:transparent;color:#0f0d0b}
+
+/* STEP FORM */
+.step-indicator{display:flex;gap:0;border:.5px solid rgba(15,13,11,.1);border-radius:10px;overflow:hidden;margin-bottom:24px}
+.step-btn{flex:1;padding:13px;text-align:center;font-size:13px;font-weight:500;border:none;background:#f9f5ef;color:#6b5f55;cursor:pointer;transition:all .2s;font-family:'Outfit',sans-serif;border-right:.5px solid rgba(15,13,11,.1);display:flex;align-items:center;justify-content:center;gap:8px}
+.step-btn:last-child{border-right:none}
+.step-btn.active{background:#1b4d7e;color:#fff}
+.step-btn.done{background:rgba(46,110,69,.1);color:#2e6e45}
+.step-num{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.25);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.step-panel{display:none}
+.step-panel.active{display:block}
+
+/* MAP */
+.map-drop-zone{height:280px;border:1.5px dashed rgba(15,13,11,.2);border-radius:10px;overflow:hidden;margin-top:8px;position:relative}
+#gigMap{height:100%;width:100%}
+.map-hint{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(27,77,126,.9);color:#fff;padding:7px 16px;border-radius:20px;font-size:12.5px;z-index:10;pointer-events:none;white-space:nowrap}
+.pin-set{background:rgba(46,110,69,.07);border:.5px solid rgba(46,110,69,.25);border-radius:8px;padding:9px 14px;margin-top:8px;font-size:13px;color:#2e6e45;display:none;align-items:center;gap:8px}
+.pin-set.show{display:flex}
+
+/* PRICE PREVIEW */
+.price-preview{background:#f4f1ec;border-radius:10px;padding:16px;margin-top:12px;display:none}
+.pp-row{display:flex;justify-content:space-between;font-size:13.5px;padding:5px 0;border-bottom:.5px solid rgba(15,13,11,.07)}
+.pp-row:last-child{border-bottom:none;font-weight:600;font-size:15px;padding-top:10px;margin-top:4px}
+.pp-earn{color:#2e6e45}
+
+/* PHOTO UPLOAD */
+.photo-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+.photo-slot{aspect-ratio:1;border:1.5px dashed rgba(15,13,11,.18);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;font-size:24px;color:#6b5f55;position:relative;overflow:hidden;background:#fff}
+.photo-slot:hover{border-color:#1b4d7e;background:rgba(27,77,126,.02)}
+.photo-slot.filled{border-style:solid;border-color:#2e6e45}
+.photo-slot input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer}
+.photo-slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+/* CHECKLIST */
+.publish-checklist{display:flex;flex-direction:column;gap:9px;margin-bottom:20px}
+.check-row{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:9px;font-size:13.5px}
+.check-row.pass{background:rgba(46,110,69,.06);color:#2e6e45}
+.check-row.fail{background:rgba(160,60,50,.05);color:#a03c32}
+.check-row.warn{background:rgba(200,136,42,.06);color:#c8882a}
+.check-icon{font-size:17px;flex-shrink:0}
+
+/* TOGGLE */
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:.5px solid rgba(15,13,11,.07)}
+.toggle-row:last-child{border-bottom:none}
+.tl{font-size:13.5px;font-weight:500;color:#0f0d0b}
+.td{font-size:12px;color:#6b5f55;margin-top:2px}
+.toggle{position:relative;width:44px;height:24px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0;position:absolute}
+.toggle-slider{position:absolute;inset:0;background:rgba(15,13,11,.15);border-radius:12px;cursor:pointer;transition:background .2s}
+.toggle-slider::before{content:'';position:absolute;width:18px;height:18px;background:#fff;border-radius:50%;top:3px;left:3px;transition:transform .2s;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.toggle input:checked+.toggle-slider{background:#1b4d7e}
+.toggle input:checked+.toggle-slider::before{transform:translateX(20px)}
+
+/* PAYOUT */
+.payout-card{background:linear-gradient(135deg,#1b4d7e,#0d3058);border-radius:12px;padding:24px;margin-bottom:20px;color:#fff}
+.payout-label{font-size:12px;color:rgba(255,255,255,.6);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px}
+.payout-amount{font-family:'Cormorant Garamond',serif;font-size:44px;font-weight:700;margin-bottom:4px}
+.payout-sub{font-size:13px;color:rgba(255,255,255,.6)}
+.payout-btn{padding:11px 24px;background:rgba(255,255,255,.15);color:#fff;border:.5px solid rgba(255,255,255,.3);border-radius:9px;font-size:14px;font-weight:500;cursor:pointer;font-family:'Outfit',sans-serif;transition:all .2s;margin-top:16px}
+.payout-btn:hover{background:rgba(255,255,255,.25)}
+
+/* SUCCESS */
+.success-state{text-align:center;padding:48px 32px}
+.success-state.show{display:block}
+.success-icon{font-size:64px;margin-bottom:16px}
+.success-title{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:700;color:#0f0d0b;margin-bottom:8px}
+.success-sub{font-size:14px;color:#6b5f55;margin-bottom:24px;max-width:380px;margin-left:auto;margin-right:auto;line-height:1.7}
+
+/* TOAST */
+.toast-wrap{position:fixed;top:80px;right:24px;z-index:3000;display:flex;flex-direction:column;gap:8px}
+.toast{background:#fff;border:.5px solid rgba(15,13,11,.1);border-radius:9px;padding:12px 18px;box-shadow:0 8px 32px rgba(15,13,11,.12);display:flex;align-items:center;gap:10px;font-size:13.5px;color:#0f0d0b;max-width:300px}
+.toast.t-success{border-left:3px solid #2e6e45}
+.toast.t-error{border-left:3px solid #a03c32}
+.toast.t-info{border-left:3px solid #1b4d7e}
+
+/* LOGIN PROMPT */
+.login-prompt{background:#fff;border:.5px solid rgba(27,77,126,.2);border-radius:14px;padding:60px;text-align:center;margin:48px auto;max-width:500px}
+
+/* NOT PROVIDER */
+.not-provider{background:#fff;border:.5px solid rgba(200,136,42,.2);border-radius:14px;padding:48px;text-align:center;margin:48px auto;max-width:500px}
+
+@media(max-width:900px){
+    .dash-page{grid-template-columns:1fr}
+    .dash-sidebar{display:none}
+    .dash-main{margin-left:0;padding:20px}
+    .stats-grid{grid-template-columns:repeat(2,1fr)}
+    .form-row{grid-template-columns:1fr}
+    .photo-grid{grid-template-columns:repeat(3,1fr)}
+    .step-indicator{flex-direction:column}
+}
+</style>
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+    if(typeof L === 'undefined') return;
+    var _origMarker  = L.marker.bind(L);
+    var _origSetView = L.Map.prototype.setView;
+    L.marker = function(latlng, options){
+        if(!latlng || !latlng[0] || !latlng[1] || isNaN(latlng[0]) || isNaN(latlng[1])){
+            latlng = [30, 65];
+        }
+        return _origMarker(latlng, options);
+    };
+    L.Map.prototype.setView = function(center, zoom, options){
+        if(!center || isNaN(center[0]) || isNaN(center[1])){
+            center = [30, 65];
+        }
+        return _origSetView.call(this, center, zoom, options);
+    };
+});
+</script>
+<script>
+function getGigImageUrl(g){
+    if(!g||!g.image_url) return null;
+    if(g.image_url.startsWith('http')) return g.image_url;
+    return ((location.protocol==='file:'||/^550\d$/.test(location.port))?'http://localhost:5000':'') + g.image_url;
+}
+</script>
+<meta name="description" content="Manage your RaahiBazar account, track bookings, monitor gig performance, and view earnings from your personal dashboard.">
+</head>
+<body>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- NAV -->
+<nav class="nav" id="mainNav">
+    <a href="index.html" class="nav-logo"><div class="nav-logo-icon">🌍</div>Raahi<span>Bazar</span></a>
+    <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li>  <a href="gigs.html">Browse Gigs</a></li>
+        <li><a href="dashboard.html" class="active">Dashboard</a></li>
+    </ul>
+    <div class="nav-right">
+        <a href="profile.html" class="btn btn-ghost">My Profile</a>
+        <a href="my-bookings.html" class="btn btn-ghost">My Bookings</a>
+        <a href="login.html" class="btn btn-primary" id="navLoginBtn">Log In</a>
+    </div>
+</nav>
+
+<div class="dash-page" id="dashPage">
+
+    <!-- SIDEBAR -->
+    <div class="dash-sidebar">
+        <div class="dash-provider-card">
+            <div class="dpc-avatar" id="providerAvatar">P</div>
+            <div class="dpc-name" id="providerName">Loading...</div>
+            <div class="dpc-email" id="providerEmail">...</div>
+            <span class="dpc-badge">Provider Account</span>
+        </div>
+
+        <div class="dash-nav-section">Overview</div>
+        <button class="dash-nav-btn active" onclick="showPanel('overview',this)">
+            <span class="ni">📊</span> Overview
+        </button>
+        <button class="dash-nav-btn" onclick="showPanel('earnings',this)">
+            <span class="ni">💰</span> Earnings
+        </button>
+
+        <div class="dash-nav-section">Manage</div>
+        <button class="dash-nav-btn" onclick="showPanel('my-gigs',this)">
+            <span class="ni">📋</span> My Gigs
+            <span class="nb" id="gigsCountBadge">0</span>
+        </button>
+        <button class="dash-nav-btn" onclick="showPanel('post-gig',this)">
+            <span class="ni">➕</span> Post New Gig
+        </button>
+        <button class="dash-nav-btn" onclick="showPanel('bookings',this)">
+            <span class="ni">📅</span> Incoming Bookings
+            <span class="nb nb-red" id="pendingBadge">0</span>
+        </button>
+        <button class="dash-nav-btn" onclick="showPanel('reviews',this)">
+            <span class="ni">⭐</span> My Reviews
+        </button>
+
+        <div class="dash-nav-section">Account</div>
+        <button class="dash-nav-btn" onclick="showPanel('settings',this)">
+            <span class="ni">⚙️</span> Settings
+        </button>
+        <button class="dash-nav-btn" onclick="location.href='profile.html'">
+            <span class="ni">👤</span> Profile
+        </button>
+
+        <div class="dash-sidebar-bottom">
+            <button class="dash-nav-btn" onclick="location.href='index.html'">
+                <span class="ni">🌍</span> View Website
+            </button>
+            <button class="dash-nav-btn" style="color:#a03c32" onclick="logout()">
+                <span class="ni">🚪</span> Log Out
+            </button>
+        </div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="dash-main" id="dashMain">
+
+        <!-- NOT LOGGED IN -->
+        <div class="login-prompt" id="loginPrompt" style="display:none">
+            <div style="font-size:64px;margin-bottom:16px">🔐</div>
+            <h2 style="font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:700;color:#0f0d0b;margin-bottom:8px">Please log in first</h2>
+            <p style="font-size:14px;color:#6b5f55;margin-bottom:24px">You need a RaahiBazar provider account to access the dashboard</p>
+            <a href="login.html" style="display:inline-block;padding:12px 28px;background:#1b4d7e;color:#fff;border-radius:9px;font-size:14px;font-weight:500;text-decoration:none;margin-right:10px">Log In</a>
+            <a href="register.html" style="display:inline-block;padding:12px 22px;border:1.5px solid rgba(15,13,11,.14);color:#2e2720;border-radius:9px;font-size:14px;text-decoration:none">Register as Provider</a>
+        </div>
+
+        <!-- NOT A PROVIDER -->
+        <div class="not-provider" id="notProvider" style="display:none">
+            <div style="font-size:64px;margin-bottom:16px">🤝</div>
+            <h2 style="font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:700;color:#0f0d0b;margin-bottom:8px">Provider Account Required</h2>
+            <p style="font-size:14px;color:#6b5f55;margin-bottom:24px">You are logged in as a customer. To post gigs and earn money, register as a provider.</p>
+            <a href="register.html" style="display:inline-block;padding:12px 28px;background:#c8882a;color:#fff;border-radius:9px;font-size:14px;font-weight:500;text-decoration:none">Register as Provider</a>
+        </div>
+
+        <!-- OVERVIEW PANEL -->
+        <div class="dash-panel active" id="panel-overview">
+            <div class="dash-topbar">
+                <div>
+                    <h1>Welcome back, <span id="welcomeName">Provider</span></h1>
+                    <p>Here is your business overview for today</p>
+                </div>
+                <button class="btn btn-primary" onclick="showPanel('post-gig',null)">+ Post New Gig</button>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card sc-green">
+                    <div class="stat-icon">💰</div>
+                    <div class="stat-val" id="ov-earnings">Rs 0</div>
+                    <div class="stat-label">Total Earnings</div>
+                    <div class="stat-sub" id="ov-earnings-sub">All time</div>
+                </div>
+                <div class="stat-card sc-blue">
+                    <div class="stat-icon">📅</div>
+                    <div class="stat-val" id="ov-bookings">0</div>
+                    <div class="stat-label">Total Bookings</div>
+                    <div class="stat-sub" id="ov-pending-sub">0 pending</div>
+                </div>
+                <div class="stat-card sc-gold">
+                    <div class="stat-icon">⭐</div>
+                    <div class="stat-val" id="ov-rating">0.0</div>
+                    <div class="stat-label">Avg Rating</div>
+                    <div class="stat-sub" id="ov-reviews-sub">0 reviews</div>
+                </div>
+                <div class="stat-card sc-rose">
+                    <div class="stat-icon">🏷️</div>
+                    <div class="stat-val" id="ov-gigs">0</div>
+                    <div class="stat-label">Active Gigs</div>
+                    <div class="stat-sub">Listed services</div>
+                </div>
+            </div>
+
+            <!-- CHART -->
+            <div style="display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:20px">
+                <div class="dash-card">
+                    <div class="dash-card-head"><h3>Bookings Overview</h3></div>
+                    <div class="dash-card-body">
+                        <div class="mini-bar-chart" id="overviewChart"></div>
+                        <div class="mbc-labels" id="overviewLabels"></div>
+                    </div>
+                </div>
+                <div class="dash-card">
+                    <div class="dash-card-head"><h3>Quick Actions</h3></div>
+                    <div class="dash-card-body" style="display:flex;flex-direction:column;gap:8px">
+                        <button class="btn btn-primary" style="justify-content:center" onclick="showPanel('post-gig',null)">+ Post New Gig</button>
+                        <button class="btn btn-ghost" style="justify-content:center" onclick="showPanel('bookings',null)">View Bookings</button>
+                        <button class="btn btn-ghost" style="justify-content:center" onclick="showPanel('earnings',null)">View Earnings</button>
+                        <button class="btn btn-ghost" style="justify-content:center" onclick="location.href='gigs.html'">Browse All Gigs</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RECENT BOOKINGS -->
+            <div class="dash-card">
+                <div class="dash-card-head">
+                    <h3>Recent Bookings</h3>
+                    <button class="act-btn ab-blue" onclick="showPanel('bookings',null)">View All</button>
+                </div>
+                <table class="dash-table">
+                    <thead><tr><th>Reference</th><th>Check In</th><th>Guests</th><th>Amount</th><th>You Earn</th><th>Status</th><th>Actions</th></tr></thead>
+                    <tbody id="recentBookingsBody">
+                        <tr><td colspan="7" style="text-align:center;padding:24px;color:#6b5f55">Loading bookings...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- EARNINGS PANEL -->
+        <div class="dash-panel" id="panel-earnings">
+            <div class="dash-topbar"><div><h2>Earnings</h2><p>Your revenue and payout history</p></div></div>
+
+            <div class="payout-card">
+                <div class="payout-label">Available Balance</div>
+                <div class="payout-amount" id="earn-balance">Rs 0</div>
+                <div class="payout-sub">Ready to withdraw to your account</div>
+                <button class="payout-btn" onclick="requestPayout()">Request Payout</button>
+            </div>
+
+            <div class="stats-grid" style="grid-template-columns:repeat(3,1fr)">
+                <div class="stat-card sc-green">
+                    <div class="stat-icon">💵</div>
+                    <div class="stat-val" id="earn-total">Rs 0</div>
+                    <div class="stat-label">Total Earned</div>
+                </div>
+                <div class="stat-card sc-blue">
+                    <div class="stat-icon">📊</div>
+                    <div class="stat-val" id="earn-bookings">0</div>
+                    <div class="stat-label">Paid Bookings</div>
+                </div>
+                <div class="stat-card sc-gold">
+                    <div class="stat-icon">📈</div>
+                    <div class="stat-val" id="earn-avg">Rs 0</div>
+                    <div class="stat-label">Avg per Booking</div>
+                </div>
+            </div>
+
+            <div class="dash-card">
+                <div class="dash-card-head"><h3>Earnings History</h3></div>
+                <table class="dash-table">
+                    <thead><tr><th>Booking Ref</th><th>Date</th><th>Customer Paid</th><th>RaahiBazar Fee</th><th>You Received</th><th>Method</th><th>Status</th></tr></thead>
+                    <tbody id="earningsBody">
+                        <tr><td colspan="7" style="text-align:center;padding:24px;color:#6b5f55">Loading earnings...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="dash-card">
+                <div class="dash-card-head"><h3>Payout Settings</h3></div>
+                <div class="dash-card-body">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Payout Method</label>
+                            <select class="form-select" id="payoutMethod">
+                                <option value="jazzcash">JazzCash</option>
+                                <option value="easypaisa">EasyPaisa</option>
+                                <option value="bank">Bank Transfer</option>
+                                <option value="payoneer">Payoneer</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Account Number / IBAN</label>
+                            <input class="form-input" id="payoutAccount" placeholder="03001234567 or IBAN">
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" onclick="savePayoutSettings()">Save Payout Settings</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MY GIGS PANEL -->
+        <div class="dash-panel" id="panel-my-gigs">
+            <div class="dash-topbar">
+                <div><h2>My Gigs</h2><p>Manage your listed services</p></div>
+                <button class="btn btn-primary" onclick="showPanel('post-gig',null)">+ Post New Gig</button>
+            </div>
+            <div class="dash-card">
+                <div class="dash-card-head">
+                    <h3>All Gigs (<span id="gigsCount">0</span>)</h3>
+                    <div class="table-filters">
+                        <input class="tf-input" type="text" placeholder="Search gigs..." id="gigSearch" oninput="filterMyGigs()">
+                        <select class="tf-select" id="gigFilter" onchange="filterMyGigs()">
+                            <option value="">All Status</option>
+                            <option value="active">Active</option>
+                            <option value="paused">Paused</option>
+                        </select>
+                    </div>
+                </div>
+                <table class="dash-table">
+                    <thead><tr><th>Title</th><th>Category</th><th>Price</th><th>Rating</th><th>Reviews</th><th>Status</th><th>Actions</th></tr></thead>
+                    <tbody id="myGigsBody">
+                        <tr><td colspan="7" style="text-align:center;padding:24px;color:#6b5f55">Loading your gigs...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- POST GIG PANEL -->
+        <div class="dash-panel" id="panel-post-gig">
+            <div class="dash-topbar"><div><h2>Post New Gig</h2><p>List your service and start earning</p></div></div>
+
+            <div id="postGigSuccess" style="display:none" class="success-state">
+                <div class="success-icon">🎉</div>
+                <div class="success-title">Gig Published!</div>
+                <div class="success-sub">Your gig is now live and visible to customers across Pakistan. Start getting bookings!</div>
+                <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+                    <button class="btn btn-primary" onclick="showPanel('my-gigs',null);loadMyGigs()">View My Gigs</button>
+                    <button class="btn btn-ghost" onclick="resetPostGig()">Post Another Gig</button>
+                </div>
+            </div>
+
+            <div id="postGigForm">
+                <!-- STEP INDICATOR -->
+                <div class="step-indicator">
+                    <button class="step-btn active" id="step-btn-1"><span class="step-num">1</span>Service Info</button>
+                    <button class="step-btn" id="step-btn-2"><span class="step-num">2</span>Location</button>
+                    <button class="step-btn" id="step-btn-3"><span class="step-num">3</span>Pricing</button>
+                    <button class="step-btn" id="step-btn-4"><span class="step-num">4</span>Publish</button>
+                </div>
+
+                <!-- STEP 1 -->
+                <div class="step-panel active" id="sp-1">
+                    <div class="dash-card-body">
+                        <div class="form-group">
+                            <label class="form-label">Service Title <span class="req">*</span></label>
+                            <input class="form-input" id="g-title" placeholder="e.g. K2 Base Camp Trek, Lahore walking tour, Karachi home cook...">
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Category <span class="req">*</span></label>
+                                <select class="form-select" id="g-category">
+                                    <option value="">Select category</option>
+                                    <option value="hotel">Hotel / Accommodation</option>
+                                    <option value="guide">Travel Guide / Tour</option>
+                                    <option value="transport">Car / Transport</option>
+                                    <option value="homestay">Home Stay</option>
+                                    <option value="worker">Local Worker</option>
+                                    <option value="food">Home Cook / Food</option>
+                                    <option value="photography">Photography / Video</option>
+                                    <option value="cleaning">Cleaning Service</option>
+                                    <option value="events">Events / Decoration</option>
+                                    <option value="tutor">Tutor / Teacher</option>
+                                    <option value="it">IT Support</option>
+                                    <option value="other">Other Service</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Experience</label>
+                                <select class="form-select" id="g-experience">
+                                    <option value="">Select years</option>
+                                    <option value="0-1">Less than 1 year</option>
+                                    <option value="1-3">1 to 3 years</option>
+                                    <option value="3-5">3 to 5 years</option>
+                                    <option value="5-10">5 to 10 years</option>
+                                    <option value="10+">10+ years</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Description <span class="req">*</span></label>
+                            <textarea class="form-textarea" id="g-desc" rows="4" placeholder="Describe your service in detail. What is included? What makes you unique? What should the customer expect?"></textarea>
+                            <div class="form-hint">Min 50 characters. More detail = more bookings.</div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Subcategory</label>
+                                <input class="form-input" id="g-subcategory" placeholder="e.g. Logo Design, Airport Pickup, Wedding Shoot">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Languages You Support</label>
+                                <input class="form-input" id="g-languages" placeholder="e.g. English, Urdu, Arabic">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Add Keywords</label>
+                            <input type="hidden" id="g-keywords">
+                            <div class="keyword-input-wrap" id="keywordWrap" onclick="focusKeywordInput()">
+                                <input class="keyword-entry" id="g-keyword-input" placeholder="Type keyword and press Enter">
+                            </div>
+                            <div class="keyword-suggest-wrap" id="keywordSuggestWrap"></div>
+                            <div class="form-hint">Keywords are search words buyers type (for example: airport transfer, logo design, city tour).</div>
+                            <div class="form-hint">Add up to 12 keywords. Press Enter or comma after each keyword.</div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Official Website (optional)</label>
+                            <div class="input-prefix-wrap">
+                                <span class="input-prefix">https://</span>
+                                <input type="url" id="g-website" placeholder="yourhotel.com">
+                            </div>
+                            <div class="form-hint">If you have a hotel or agency website, add it here. Prices must match your website.</div>
+                        </div>
+                        <div style="display:flex;justify-content:flex-end">
+                            <button class="btn btn-primary" onclick="nextStep(1)">Next: Location →</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 2 -->
+                <div class="step-panel" id="sp-2">
+                    <div class="dash-card-body">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Country</label>
+                                <input type="hidden" id="g-country" value="Pakistan">
+                                <div class="form-input" aria-readonly="true">🇵🇰 Pakistan</div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Province / Territory <span class="req">*</span></label>
+                                <select class="form-select" id="g-province"></select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">City / Town <span class="req">*</span></label>
+                                <input class="form-input" id="g-city" list="gCityOptions" placeholder="Choose or enter a Pakistani city or town">
+                                <datalist id="gCityOptions"></datalist>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Area / Locality</label>
+                                <input class="form-input" id="g-area" list="gAreaOptions" placeholder="Gulberg, Clifton, F-7">
+                                <datalist id="gAreaOptions"></datalist>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Full Address (optional)</label>
+                            <input class="form-input" id="g-address" placeholder="Street address, building, landmark...">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Drop your pin on the map — click to set exact location</label>
+                            <div class="map-drop-zone">
+                                <div class="map-hint" id="mapHint">Click anywhere to drop your pin</div>
+                                <div id="gigMap"></div>
+                            </div>
+                            <div class="pin-set" id="pinSet">
+                                📍 Pin set at: <strong id="pinCoords"></strong>
+                            </div>
+                        </div>
+                        <div style="display:flex;justify-content:space-between">
+                            <button class="btn btn-ghost" onclick="goStep(1)">← Back</button>
+                            <button class="btn btn-primary" onclick="nextStep(2)">Next: Pricing →</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 3 -->
+                <div class="step-panel" id="sp-3">
+                    <div class="dash-card-body">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Your Price <span class="req">*</span></label>
+                                <div class="input-prefix-wrap">
+                                    <span class="input-prefix" id="g-price-symbol">Rs </span>
+                                    <input type="number" id="g-price" min="1" placeholder="2500" oninput="calcPricePreview();updateGigCurrency()">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Price Unit <span class="req">*</span></label>
+                                </div>
+                <div class="form-group"><label class="form-label">Currency</label><input type="hidden" id="gigCurrency" value="PKR"><div class="form-input" aria-readonly="true">PKR — Pakistani Rupee</div></div>
+                <select class="form-select" id="g-price-unit" onchange="calcPricePreview()">
+                                    <option value="per night">per night</option>
+                                    <option value="per day">per day</option>
+                                    <option value="per hour">per hour</option>
+                                    <option value="per person">per person</option>
+                                    <option value="per trip">per trip</option>
+                                    <option value="per meal">per meal</option>
+                                    <option value="per event">per event</option>
+                                    <option value="per session">per session</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="price-preview" id="pricePreview">
+                            <div class="pp-row"><span>Your listed price</span><span id="pp-listed">Rs 0</span></div>
+                            <div class="pp-row"><span>RaahiBazar fee (5%, deducted from your payout)</span><span id="pp-fee" style="color:#c8882a">Rs 0</span></div>
+                            <div class="pp-row"><span>Customer pays total</span><span id="pp-total">Rs 0</span></div>
+                            <div class="pp-row pp-earn"><span>You receive after fee</span><span id="pp-earn">Rs 0</span></div>
+                        </div>
+
+                        <div class="form-row" style="margin-top:18px">
+                            <div class="form-group">
+                                <label class="form-label">Minimum booking</label>
+                                <input class="form-input" id="g-min-booking" placeholder="e.g. 1 night, 2 hours">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Max group size</label>
+                                <input class="form-input" type="number" id="g-max-guests" placeholder="e.g. 10 people" min="1">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Cancellation Policy</label>
+                            <select class="form-select" id="g-cancel-policy">
+                                <option value="flexible">Flexible — Full refund up to 24 hours before</option>
+                                <option value="moderate">Moderate — Full refund up to 5 days before</option>
+                                <option value="strict">Strict — 50% refund up to 7 days before</option>
+                                <option value="non-refundable">Non-refundable</option>
+                            </select>
+                        </div>
+
+                        <div class="toggle-wrap">
+                            <div class="toggle-info">
+                                <div class="tl">Accept discount requests</div>
+                                <div class="td">Customers can propose a lower total price while booking. You choose whether to accept it.</div>
+                            </div>
+                            <label class="toggle"><input type="checkbox" id="g-accept-discounts"><span class="toggle-slider"></span></label>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">What is included?</label>
+                                <textarea class="form-textarea" id="g-includes" rows="3" placeholder="e.g. All meals, transport, equipment, guide services..."></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">What is NOT included?</label>
+                                <textarea class="form-textarea" id="g-excludes" rows="3" placeholder="e.g. Flights, travel insurance, visa fees..."></textarea>
+                            </div>
+                        </div>
+
+                        <div style="display:flex;justify-content:space-between">
+                            <button class="btn btn-ghost" onclick="goStep(2)">← Back</button>
+                            <button class="btn btn-primary" onclick="nextStep(3)">Next: Publish →</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 4 -->
+                <div class="step-panel" id="sp-4">
+                    <div class="dash-card-body">
+                        <div class="form-group">
+                            <label class="form-label">Add Photos (optional but recommended)</label>
+                            <div class="photo-grid" id="photoGrid">
+                                <div class="photo-slot" id="pslot-0">
+                                    <input type="file" accept="image/*" onchange="handlePhoto(this,0)">
+                                    <span style="font-size:28px;margin-bottom:6px">+</span>
+                                    <span style="font-size:12px">Main Photo</span>
+                                </div>
+                                <div class="photo-slot" id="pslot-1">
+                                    <input type="file" accept="image/*" onchange="handlePhoto(this,1)">
+                                    <span style="font-size:28px">+</span>
+                                </div>
+                                <div class="photo-slot" id="pslot-2">
+                                    <input type="file" accept="image/*" onchange="handlePhoto(this,2)">
+                                    <span style="font-size:28px">+</span>
+                                </div>
+                                <div class="photo-slot" id="pslot-3">
+                                    <input type="file" accept="image/*" onchange="handlePhoto(this,3)">
+                                    <span style="font-size:28px">+</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- CHECKLIST -->
+                        <div class="publish-checklist" id="publishChecklist"></div>
+
+                        <!-- PREVIEW -->
+                        <div style="background:#f9f5ef;border-radius:10px;padding:16px;margin-bottom:18px">
+                            <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;color:#6b5f55;margin-bottom:10px">Preview</div>
+                            <div style="font-size:15px;font-weight:600;color:#0f0d0b" id="prev-title">—</div>
+                            <div style="font-size:13px;color:#6b5f55;margin-top:4px" id="prev-meta">—</div>
+                            <div style="font-size:17px;font-weight:700;color:#1b4d7e;margin-top:8px" id="prev-price">—</div>
+                        </div>
+
+                        <div style="display:flex;gap:10px;justify-content:space-between">
+                            <button class="btn btn-ghost" onclick="goStep(3)">← Back</button>
+                            <div style="display:flex;gap:10px">
+                                <button class="btn btn-ghost" onclick="toast('Draft saved!','t-info')">Save Draft</button>
+                                <button class="btn btn-primary btn-lg" id="publishBtn" onclick="publishGig()">Publish Gig</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- BOOKINGS PANEL -->
+        <div class="dash-panel" id="panel-bookings">
+            <div class="dash-topbar"><div><h2>Incoming Bookings</h2><p>Manage customer reservations</p></div></div>
+            <div class="dash-card">
+                <div class="dash-card-head">
+                    <h3>All Bookings (<span id="bookingsCount">0</span>)</h3>
+                    <div class="table-filters">
+                        <select class="tf-select" id="bookingFilter" onchange="filterBookings()">
+                            <option value="">All Status</option>
+                            <option value="pending_approval">🔔 Awaiting Approval</option>
+                            <option value="pending_payment">⏳ Awaiting Payment</option>
+                            <option value="pending">Pending</option>
+                            <option value="confirmed">Confirmed (Ready to Start)</option>
+                            <option value="rescheduled">📅 Rescheduled</option>
+                            <option value="in_progress">⏱️ In Progress</option>
+                            <option value="awaiting_confirmation">⏳ Ended (48h Review)</option>
+                            <option value="completed">Completed</option>
+                            <option value="disputed">⚠️ Disputed</option>
+                            <option value="cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                </div>
+                <table class="dash-table">
+                    <thead><tr><th>Ref</th><th>Customer</th><th>Check In</th><th>Check Out</th><th>Guests</th><th>Total</th><th>You Earn</th><th>Status</th><th>Actions</th></tr></thead>
+                    <tbody id="bookingsBody">
+                        <tr><td colspan="9" style="text-align:center;padding:24px;color:#6b5f55">Loading bookings...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- REVIEWS PANEL -->
+        <div class="dash-panel" id="panel-reviews">
+            <div class="dash-topbar"><div><h2>My Reviews</h2><p>Customer feedback on your services</p></div></div>
+            <div class="stats-grid" style="grid-template-columns:repeat(3,1fr)">
+                <div class="stat-card sc-gold">
+                    <div class="stat-icon">⭐</div>
+                    <div class="stat-val" id="rev-avg">0.0</div>
+                    <div class="stat-label">Avg Rating</div>
+                </div>
+                <div class="stat-card sc-blue">
+                    <div class="stat-icon">💬</div>
+                    <div class="stat-val" id="rev-total">0</div>
+                    <div class="stat-label">Total Reviews</div>
+                </div>
+                <div class="stat-card sc-green">
+                    <div class="stat-icon">👍</div>
+                    <div class="stat-val" id="rev-positive">0%</div>
+                    <div class="stat-label">Positive (4-5 stars)</div>
+                </div>
+            </div>
+            <div class="dash-card">
+                <div class="dash-card-head"><h3>All Reviews</h3></div>
+                <div id="reviewsList" style="padding:20px">
+                    <div style="text-align:center;padding:24px;color:#6b5f55">Loading reviews...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SETTINGS PANEL -->
+        <div class="dash-panel" id="panel-settings">
+            <div class="dash-topbar"><div><h2>Settings</h2><p>Manage your provider account</p></div></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">
+                <div class="dash-card">
+                    <div class="dash-card-head"><h3>Notifications</h3></div>
+                    <div class="dash-card-body">
+                        <div class="toggle-row"><div><div class="tl">New booking alerts</div><div class="td">Get notified when a customer books</div></div><label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label></div>
+                        <div class="toggle-row"><div><div class="tl">New review alerts</div><div class="td">Get notified of new customer reviews</div></div><label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label></div>
+                        <div class="toggle-row"><div><div class="tl">WhatsApp notifications</div><div class="td">Receive alerts via WhatsApp</div></div><label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label></div>
+                        <div class="toggle-row"><div><div class="tl">Weekly earnings report</div></div><label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label></div>
+                        <button class="btn btn-primary" style="margin-top:16px" onclick="toast('Notification settings saved!','t-info')">Save</button>
+                    </div>
+                </div>
+                <div class="dash-card">
+                    <div class="dash-card-head"><h3>Account Status</h3></div>
+                    <div class="dash-card-body">
+                        <div class="toggle-row"><div><div class="tl">Profile active</div><div class="td">Your gigs are visible to customers</div></div><label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label></div>
+                        <div class="toggle-row"><div><div class="tl">Available for bookings</div><div class="td">Accept new bookings</div></div><label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label></div>
+                        <div class="toggle-row"><div><div class="tl">Instant booking</div><div class="td">Auto-confirm without manual approval</div></div><label class="toggle"><input type="checkbox"><span class="toggle-slider"></span></label></div>
+                        <button class="btn btn-primary" style="margin-top:16px" onclick="toast('Account settings saved!','t-info')">Save</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- ENTER START CODE MODAL (Provider) -->
+<div id="startServiceModal" style="display:none;position:fixed;inset:0;background:rgba(15,13,11,.55);z-index:2500;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px)">
+    <div style="background:#fff;border-radius:14px;max-width:420px;width:100%;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.2)">
+        <div style="padding:20px 24px;border-bottom:.5px solid rgba(15,13,11,.08);display:flex;align-items:center;justify-content:space-between">
+            <h3 style="font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:700;color:#0f0d0b;margin:0">Enter Customer Start Code</h3>
+            <button onclick="closeStartServiceModal()" style="width:30px;height:30px;border-radius:50%;border:.5px solid rgba(15,13,11,.15);background:transparent;cursor:pointer;font-size:16px">x</button>
+        </div>
+        <div style="padding:22px 24px">
+            <p style="font-size:13.5px;color:#6b5f55;margin:0 0 14px;line-height:1.5">
+                Ask the customer to read out their 6-digit Start Code in person. Entering it starts the service and begins the timer.
+            </p>
+            <input id="providerStartCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="000000" style="width:100%;box-sizing:border-box;padding:14px;text-align:center;font-size:26px;font-family:monospace;letter-spacing:8px;border:1.5px solid rgba(15,13,11,.15);border-radius:10px;outline:none" oninput="this.value=this.value.replace(/\D/g,'').slice(0,6)">
+            <div id="startCodeError" style="display:none;margin-top:10px;font-size:12.5px;color:#a03c32"></div>
+        </div>
+        <div style="padding:14px 24px;border-top:.5px solid rgba(15,13,11,.08);display:flex;justify-content:flex-end;gap:10px;background:#f9f5ef">
+            <button onclick="closeStartServiceModal()" style="padding:10px 16px;background:transparent;border:1.5px solid rgba(15,13,11,.15);border-radius:8px;cursor:pointer;font-family:'Outfit',sans-serif">Cancel</button>
+            <button id="verifyStartCodeBtn" onclick="submitProviderStartCode()" style="padding:10px 20px;background:#2e6e45;color:#fff;border:none;border-radius:8px;font-weight:600;cursor:pointer;font-family:'Outfit',sans-serif">Start Service</button>
+        </div>
+    </div>
+</div>
+
+<!-- CUSTOMER NO-SHOW: CANCEL OR RESCHEDULE MODAL (Provider) -->
+<div id="noShowModal" style="display:none;position:fixed;inset:0;background:rgba(15,13,11,.55);z-index:2500;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px)">
+    <div style="background:#fff;border-radius:14px;max-width:460px;width:100%;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.2)">
+        <div style="padding:20px 24px;border-bottom:.5px solid rgba(15,13,11,.08);display:flex;align-items:center;justify-content:space-between">
+            <h3 style="font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:700;color:#0f0d0b;margin:0">Customer Did Not Appear?</h3>
+            <button onclick="closeNoShowModal()" style="width:30px;height:30px;border-radius:50%;border:.5px solid rgba(15,13,11,.15);background:transparent;cursor:pointer;font-size:16px">x</button>
+        </div>
+        <div style="padding:22px 24px">
+            <p id="noShowInfo" style="font-size:13.5px;color:#6b5f55;margin:0 0 16px;line-height:1.5">
+                If the customer did not appear on time, you can apply the <strong>Cancel (No-Show)</strong> criteria or <strong>Reschedule</strong> to a new date.
+            </p>
+            <div style="padding:14px;background:rgba(27,77,126,.05);border:1px solid rgba(27,77,126,.16);border-radius:10px;margin-bottom:14px">
+                <div style="font-size:13px;font-weight:600;color:#1b4d7e;margin-bottom:8px">📅 Option 1: Reschedule Booking (Max 2 Reschedules)</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+                    <input id="noShowNewDate" type="date" style="flex:1;min-width:140px;padding:9px 11px;border:1.5px solid rgba(15,13,11,.15);border-radius:8px;font-family:'Outfit',sans-serif;font-size:13.5px">
+                    <button id="noShowReschedBtn" onclick="submitNoShowReschedule()" style="padding:9px 16px;background:#1b4d7e;color:#fff;border:none;border-radius:8px;font-weight:600;cursor:pointer;font-family:'Outfit',sans-serif">Reschedule</button>
+                </div>
+                <input id="noShowReschedReason" type="text" placeholder="Reason (optional, e.g. Customer arrived late, agreed new date)" style="width:100%;box-sizing:border-box;padding:8px 11px;border:1px solid rgba(15,13,11,.13);border-radius:8px;font-family:'Outfit',sans-serif;font-size:13px">
+            </div>
+            <div style="padding:14px;background:rgba(160,60,50,.05);border:1px solid rgba(160,60,50,.18);border-radius:10px">
+                <div style="font-size:13px;font-weight:600;color:#a03c32;margin-bottom:4px">⚠️ Option 2: Cancel (Customer No-Show Policy)</div>
+                <div style="font-size:12.5px;color:#5a4d45;margin-bottom:10px;line-height:1.45">
+                    Applies standard cancellation criteria: 0% refund on/after service date (escrow released to provider) and records a customer no-show strike.
+                </div>
+                <button id="noShowCancelBtn" onclick="submitNoShowCancel()" style="padding:9px 16px;background:#a03c32;color:#fff;border:none;border-radius:8px;font-weight:600;cursor:pointer;font-family:'Outfit',sans-serif">Cancel for Customer No-Show</button>
+            </div>
+            <div id="noShowError" style="display:none;margin-top:10px;font-size:12.5px;color:#a03c32"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+var BACKEND     = ((location.protocol==='file:'||/^550\d$/.test(location.port))?'http://localhost:5000':'');
+var currentUser = JSON.parse(localStorage.getItem('raahibazar_user') || 'null');
+var allBookings = [], allGigs = [], allReviews = [];
+var gigMap = null, gigMarker = null, gigLat = null, gigLng = null;
+var uploadedPhotos = [];
+var gigKeywords = [];
+var currentStep = 1;
+var KEYWORD_SUGGESTIONS = {
+    hotel: ['hotel booking', 'family room', 'breakfast included', 'airport pickup', 'sea view', 'luxury stay'],
+    guide: ['tour guide', 'city tour', 'local expert', 'day trip', 'private tour', 'historical places'],
+    transport: ['airport transfer', 'car rental', 'driver included', 'intercity travel', 'pickup drop', 'private vehicle'],
+    homestay: ['home stay', 'local family', 'traditional food', 'mountain view', 'authentic experience', 'safe stay'],
+    worker: ['electrician', 'plumber', 'home repair', 'same day service', 'certified worker', 'affordable rates'],
+    food: ['home chef', 'catering', 'meal prep', 'pakistani food', 'event food', 'hygienic kitchen'],
+    photography: ['wedding shoot', 'event coverage', 'portrait photography', 'video editing', 'drone shots', 'social media content'],
+    cleaning: ['deep cleaning', 'office cleaning', 'home cleaning', 'same day cleaning', 'eco friendly', 'trusted staff'],
+    events: ['event planner', 'birthday decor', 'wedding setup', 'stage decoration', 'sound lighting', 'theme event'],
+    tutor: ['online tutoring', 'home tuition', 'math tutor', 'english speaking', 'exam preparation', 'kids tutoring'],
+    it: ['web development', 'app development', 'graphic design', 'seo', 'wordpress', 'technical support'],
+    other: ['professional service', 'best quality', 'affordable', 'quick response', 'trusted provider', 'custom offer']
+};
+var KEYWORD_STOP_WORDS = {
+    a:1, an:1, and:1, are:1, as:1, at:1, be:1, by:1, for:1, from:1, i:1, in:1, is:1, it:1,
+    of:1, on:1, or:1, that:1, the:1, this:1, to:1, we:1, with:1, you:1, your:1, our:1
+};
+
+function onlyMyGigs(gigs){
+    var uid = currentUser && currentUser.id ? String(currentUser.id) : '';
+    return (gigs || []).filter(function(g){
+        return String(g.provider_id || '') === uid;
+    });
+}
+
+function onlyMyBookings(bookings){
+    var uid = currentUser && currentUser.id ? String(currentUser.id) : '';
+    return (bookings || []).filter(function(b){
+        return String(b.provider_id || '') === uid;
+    });
+}
+
+var COUNTRY_COORDS = {
+    Pakistan:[30.3753,69.3451]
+};
+
+// ===== TOAST =====
+function toast(msg, type){
+    var t = document.createElement('div');
+    t.className = 'toast ' + (type||'t-info');
+    t.textContent = msg;
+    document.getElementById('toastWrap').appendChild(t);
+    setTimeout(function(){ t.remove(); }, 3500);
+}
+
+// ===== INIT =====
+window.addEventListener('DOMContentLoaded', function(){
+    initPakistanLocationFields('g-province', 'g-city', 'gCityOptions', 'g-area', 'gAreaOptions');
+    if(!currentUser){
+        document.getElementById('loginPrompt').style.display = 'block';
+        document.querySelector('.dash-sidebar').style.display = 'none';
+        document.getElementById('panel-overview').classList.remove('active');
+        return;
+    }
+    if(currentUser.user_type !== 'provider'){
+        document.getElementById('notProvider').style.display = 'block';
+        document.querySelector('.dash-sidebar').style.display = 'none';
+        document.getElementById('panel-overview').classList.remove('active');
+        return;
+    }
+    // Set provider info
+    var initials = (currentUser.name||'P').split(' ').map(function(n){return n[0]||'';}).join('').toUpperCase().substring(0,2);
+    var pAvatar = document.getElementById('providerAvatar');
+    if(currentUser.avatar_url){
+        var fullAvatarUrl = currentUser.avatar_url.startsWith('http') ? currentUser.avatar_url : BACKEND + currentUser.avatar_url;
+        pAvatar.innerHTML = '<img src="'+fullAvatarUrl+'" style="width:100%;height:100%;object-fit:cover;border-radius:50%" onerror="this.style.display=\'none\'">';
+    } else {
+        pAvatar.textContent = initials;
+    }
+    document.getElementById('providerName').textContent   = currentUser.name || 'Provider';
+    document.getElementById('providerEmail').textContent  = currentUser.email || '';
+    document.getElementById('welcomeName').textContent    = currentUser.name?.split(' ')[0] || 'Provider';
+    document.getElementById('navLoginBtn').textContent    = 'Log Out';
+    document.getElementById('navLoginBtn').onclick        = logout;
+    loadOverview();
+});
+
+// ===== PANEL NAV =====
+function showPanel(id, btn){
+    document.querySelectorAll('.dash-panel').forEach(function(p){ p.classList.remove('active'); });
+    document.querySelectorAll('.dash-nav-btn').forEach(function(b){ b.classList.remove('active'); });
+    document.getElementById('panel-' + id).classList.add('active');
+    if(btn) btn.classList.add('active');
+    // Lazy load
+    if(id === 'my-gigs')  loadMyGigs();
+    if(id === 'bookings') loadBookings();
+    if(id === 'earnings') loadEarnings();
+    if(id === 'reviews')  loadReviews();
+    if(id === 'post-gig') setTimeout(initGigMap, 400);
+}
+
+// ===== LOAD OVERVIEW =====
+async function loadOverview(){
+    try {
+        var [gr, br] = await Promise.all([
+            fetch(BACKEND + '/api/gigs?provider_id=' + currentUser.id).then(function(r){return r.json();}),
+            fetch(BACKEND + '/api/bookings?provider_id=' + currentUser.id).then(function(r){return r.json();})
+        ]);
+        // Security/consistency: keep only this provider's records on UI side too.
+        allGigs     = onlyMyGigs(gr.gigs || []);
+        allBookings = onlyMyBookings(br.bookings || []);
+
+        var totalEarnings = allBookings.reduce(function(s,b){ return s + (parseFloat(b.provider_amount)||0); }, 0);
+        var pending       = allBookings.filter(function(b){ return b.status === 'pending' || b.status === 'pending_payment'; }).length;
+        var totalReviews  = allGigs.reduce(function(s,g){ return s + (g.review_count||0); }, 0);
+        var avgRating     = allGigs.length > 0 ? (allGigs.reduce(function(s,g){ return s + (g.rating||0); },0)/allGigs.length).toFixed(1) : '0.0';
+        var activeGigs    = allGigs.filter(function(g){ return g.is_active; }).length;
+
+        document.getElementById('ov-earnings').textContent    = 'Rs ' + totalEarnings.toFixed(0);
+        document.getElementById('ov-bookings').textContent    = allBookings.length;
+        document.getElementById('ov-rating').textContent      = avgRating;
+        document.getElementById('ov-gigs').textContent        = activeGigs;
+        document.getElementById('ov-pending-sub').textContent = pending + ' pending';
+        document.getElementById('ov-reviews-sub').textContent = totalReviews + ' reviews';
+        document.getElementById('gigsCountBadge').textContent = allGigs.length;
+        document.getElementById('pendingBadge').textContent   = pending;
+
+        drawOverviewChart();
+        drawRecentBookings();
+
+    } catch(e){
+        toast('Cannot connect to Flask. Make sure server is running.', 't-error');
+    }
+}
+
+function drawOverviewChart(){
+    var chart  = document.getElementById('overviewChart');
+    var labels = document.getElementById('overviewLabels');
+    if(!chart) return;
+    var months = ['Oct','Nov','Dec','Jan','Feb','Mar'];
+    var vals   = [3,5,2,8,12,allBookings.length||6];
+    var max    = Math.max.apply(null, vals);
+    var colors = ['#1b4d7e','#1b4d7e','#1b4d7e','#1b4d7e','#1b4d7e','#c8882a'];
+    chart.innerHTML  = vals.map(function(v,i){
+        var pct = max>0 ? Math.round(v/max*100) : 0;
+        return '<div class="mbc-bar" style="height:'+pct+'%;background:'+colors[i]+';border-radius:4px 4px 0 0" title="'+months[i]+': '+v+' bookings"></div>';
+    }).join('');
+    labels.innerHTML = months.map(function(m){
+        return '<div class="mbc-label">'+m+'</div>';
+    }).join('');
+}
+
+function drawRecentBookings(){
+    var tbody = document.getElementById('recentBookingsBody');
+    var recent = allBookings.slice(0,5);
+    if(!recent.length){
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:#6b5f55">No bookings yet. Post a gig to start!</td></tr>';
+        return;
+    }
+    tbody.innerHTML = recent.map(function(b){
+        var ref    = 'RHK-' + (b.id||'').substring(0,8).toUpperCase();
+        var sClass   = {confirmed:'b-green',in_progress:'b-blue',awaiting_confirmation:'b-gold',disputed:'b-rose',pending:'b-gold',completed:'b-blue',cancelled:'b-rose',rescheduled:'b-gold',pending_payment:'b-gray'}[b.status]||'b-gray';
+        var statusLabel = getStatusLabel(b.status);
+        var actions = '';
+        if(b.status === 'pending_approval'){
+            actions = b.discount_status === 'pending'
+                ? '<button class="act-btn ab-green" onclick="approveBooking(\''+b.id+'\',true)">✓ Accept Offer</button> <button class="act-btn ab-blue" onclick="approveBooking(\''+b.id+'\',false)">Approve Full Price</button> <button class="act-btn ab-rose" onclick="cancelBooking(\''+b.id+'\')">Decline</button> '
+                : '<button class="act-btn ab-green" onclick="approveBooking(\''+b.id+'\')">✓ Accept</button> <button class="act-btn ab-rose" onclick="cancelBooking(\''+b.id+'\')">Decline</button> ';
+        } else if(b.status === 'pending' || b.status === 'pending_payment'){
+            actions = '<button class="act-btn ab-green" onclick="confirmBooking(\''+b.id+'\')">✓ Confirm</button> <button class="act-btn ab-rose" onclick="cancelBooking(\''+b.id+'\')">Decline</button> ';
+        } else if(b.status === 'confirmed' || b.status === 'rescheduled'){
+            actions = '<button class="act-btn ab-green" onclick="openStartServiceModal(\''+b.id+'\')">🔑 Enter OTP</button> '
+                + '<button class="act-btn ab-rose" onclick="openNoShowModal(\''+b.id+'\')">No-Show</button> ';
+        } else if(b.status === 'in_progress'){
+            actions = '<span class="badge b-blue" style="font-family:monospace" data-prov-countdown="'+(b.service_ends_at||'')+'">⏱️ --:--:--</span> ';
+        } else if(b.status === 'awaiting_confirmation'){
+            actions = '<span class="badge b-gold" style="font-family:monospace" title="Auto-payout countdown" data-prov-countdown="'+(b.auto_release_at||'')+'">⏳ --:--:--</span> ';
+        }
+        return '<tr>'
+            + '<td><span class="cell-mono">'+ref+'</span></td>'
+            + '<td>'+(b.check_in||'N/A')+'</td>'
+            + '<td>'+(b.guests||1)+'</td>'
+            + '<td><span class="cell-bold">Rs '+(b.total_price||0)+'</span>'+(b.discount_status==='pending'?'<br><small style="color:#c8882a">Offer: Rs '+b.discount_requested_price+'</small>':'')+'</td>'
+            + '<td style="color:#2e6e45;font-weight:600">Rs '+(b.provider_amount||0)+'</td>'
+            + '<td><span class="badge '+sClass+'">'+statusLabel+'</span></td>'
+            + '<td>'+actions+'<button class="act-btn ab-blue" onclick="viewBooking(\''+b.id+'\')">View</button></td>'
+            + '</tr>';
+    }).join('');
+    startProviderCountdownTicker();
+}
+
+// ===== BOOKINGS =====
+async function loadBookings(){
+    var tbody = document.getElementById('bookingsBody');
+    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:24px;color:#6b5f55">Loading...</td></tr>';
+    try {
+        var data = await fetch(BACKEND + '/api/bookings?provider_id=' + currentUser.id).then(function(r){return r.json();});
+        allBookings = onlyMyBookings(data.bookings || []);
+        document.getElementById('pendingBadge').textContent = allBookings.filter(function(b){return b.status==='pending' || b.status==='pending_payment' || b.status==='pending_approval';}).length;
+        filterBookings();
+    } catch(e){ tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:24px;color:#a03c32">Error loading bookings</td></tr>'; }
+}
+
+// ===== MY GIGS =====
+var filteredGigs = [];
+async function loadMyGigs(){
+    var tbody = document.getElementById('myGigsBody');
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:#6b5f55">Loading...</td></tr>';
+    try {
+        var data = await fetch(BACKEND + '/api/gigs?provider_id=' + currentUser.id).then(function(r){return r.json();});
+        allGigs      = onlyMyGigs(data.gigs || []);
+        filteredGigs = allGigs;
+        document.getElementById('gigsCount').textContent      = allGigs.length;
+        document.getElementById('gigsCountBadge').textContent = allGigs.length;
+        renderMyGigs();
+    } catch(e){ tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:#a03c32">Error loading gigs</td></tr>'; }
+}
+
+function filterMyGigs(){
+    var q    = (document.getElementById('gigSearch').value||'').toLowerCase();
+    var stat = document.getElementById('gigFilter').value;
+    filteredGigs = allGigs.filter(function(g){
+        if(q && !(g.title+' '+g.category).toLowerCase().includes(q)) return false;
+        if(stat === 'active'   && !g.is_active) return false;
+        if(stat === 'paused'   && g.is_active)  return false;
+        return true;
+    });
+    renderMyGigs();
+}
+
+function renderMyGigs(){
+    var tbody = document.getElementById('myGigsBody');
+    tbody.innerHTML = '';
+    if(!filteredGigs.length){
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:32px;color:#6b5f55">No gigs found.</td></tr>';
+        return;
+    }
+    var SYMBOLS = {PKR:'Rs '};
+    filteredGigs.forEach(function(g){
+        var aClass = g.is_active ? 'b-green' : 'b-gray';
+        var aText  = g.is_active ? 'Active'  : 'Paused';
+        var stars  = '';
+        for(var i=0;i<5;i++) stars += i<Math.floor(g.rating||0)?'★':'☆';
+        var sym    = SYMBOLS.PKR;
+        var row    = document.createElement('tr');
+        row.innerHTML = '<td style="display:flex;align-items:center;gap:10px">'
+            +(getGigImageUrl(g)?'<img src="'+getGigImageUrl(g)+'" style="width:40px;height:40px;border-radius:8px;object-fit:cover;flex-shrink:0">':'<div style="width:40px;height:40px;border-radius:8px;background:linear-gradient(135deg,#1b4d7e,#2462a0);flex-shrink:0"></div>')
+            +'<span class="cell-bold">'+g.title+'</span></td>'
+            + '<td><span class="badge b-blue">'+g.category+'</span></td>'
+            + '<td>'+sym+g.price+' '+g.price_unit+'</td>'
+            + '<td><span style="color:#c8882a">'+stars+'</span> '+(g.rating||0)+'</td>'
+            + '<td>'+(g.review_count||0)+'</td>'
+            + '<td><span class="badge '+aClass+'">'+aText+'</span></td>'
+            + '<td style="display:flex;gap:5px;flex-wrap:wrap">'
+            + '<button class="act-btn ab-blue">View</button>'
+            + '<button class="act-btn ab-gold">'+(g.is_active?'Pause':'Activate')+'</button>'
+            + '<button class="act-btn ab-rose">Delete</button>'
+            + '</td>';
+        // Add event listeners properly — no quote escaping needed
+        row.querySelector('.ab-blue').addEventListener('click', function(){
+            location.href = 'gig-detail.html?id=' + g.id;
+        });
+        row.querySelector('.ab-gold').addEventListener('click', function(){
+            pauseGig(g.id, g.is_active);
+        });
+        row.querySelector('.ab-rose').addEventListener('click', function(){
+            deleteGig(g.id, g.title);
+        });
+        tbody.appendChild(row);
+    });
+}
+
+function filterBookings(){
+    var stat   = document.getElementById('bookingFilter').value;
+    var filtered = stat ? allBookings.filter(function(b){return b.status===stat;}) : allBookings;
+    var tbody  = document.getElementById('bookingsBody');
+    if(!filtered.length){
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:24px;color:#6b5f55">No bookings found</td></tr>';
+        return;
+    }
+    tbody.innerHTML = filtered.map(function(b){
+        var ref    = 'RHK-'+(b.id||'').substring(0,8).toUpperCase();
+        var sClass = {confirmed:'b-green',rescheduled:'b-green',in_progress:'b-blue',awaiting_confirmation:'b-gold',disputed:'b-rose',pending:'b-gold',pending_payment:'b-gold',pending_approval:'b-rose',completed:'b-blue',cancelled:'b-rose'}[b.status]||'b-gray';
+        var statusLabel = getStatusLabel(b.status);
+        var actions = '';
+        if(b.status==='pending_approval'){
+            if(b.discount_status === 'pending'){
+                actions += '<button class="act-btn ab-green" onclick="approveBooking(\''+b.id+'\',true)">✓ Accept Offer</button> ';
+                actions += '<button class="act-btn ab-blue" onclick="approveBooking(\''+b.id+'\',false)">Approve Full Price</button> ';
+            } else {
+                actions += '<button class="act-btn ab-green" onclick="approveBooking(\''+b.id+'\')">✓ Accept</button> ';
+            }
+            actions += '<button class="act-btn ab-rose" onclick="cancelBooking(\''+b.id+'\')">Decline</button> ';
+        } else if(b.status==='pending' || b.status==='pending_payment'){
+            actions += '<button class="act-btn ab-green" onclick="confirmBooking(\''+b.id+'\')">✓ Confirm</button> ';
+            actions += '<button class="act-btn ab-rose" onclick="cancelBooking(\''+b.id+'\')">Decline</button> ';
+        }
+        if(b.status==='confirmed' || b.status==='rescheduled'){
+            actions += '<button class="act-btn ab-green" onclick="openStartServiceModal(\''+b.id+'\')">🔑 Enter OTP</button> ';
+            actions += '<button class="act-btn ab-rose" onclick="openNoShowModal(\''+b.id+'\')">No-Show / Reschedule</button> ';
+        } else if(b.status==='in_progress'){
+            actions += '<span class="badge b-blue" style="font-family:monospace" data-prov-countdown="'+(b.service_ends_at||'')+'">⏱️ --:--:--</span> ';
+        } else if(b.status==='awaiting_confirmation'){
+            actions += '<span class="badge b-gold" style="font-family:monospace" title="Auto-payout countdown" data-prov-countdown="'+(b.auto_release_at||'')+'">⏳ --:--:--</span> ';
+        }
+        actions += '<button class="act-btn ab-gold" onclick="viewBooking(\''+b.id+'\')">Details</button>';
+        return '<tr>'
+            + '<td><span class="cell-mono">'+ref+'</span></td>'
+            + '<td>'+(b.customer_name||'Customer')+'</td>'
+            + '<td>'+(b.check_in||'N/A')+'</td>'
+            + '<td>'+(b.check_out||'N/A')+'</td>'
+            + '<td>'+(b.guests||1)+'</td>'
+            + '<td><span class="cell-bold">Rs '+(b.total_price||0)+'</span>'+(b.discount_status==='pending'?'<br><small style="color:#c8882a">Offer: Rs '+b.discount_requested_price+'</small>':'')+'</td>'
+            + '<td style="color:#2e6e45;font-weight:600">Rs '+(b.provider_amount||0)+'</td>'
+            + '<td><span class="badge '+sClass+'">'+statusLabel+'</span></td>'
+            + '<td style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">'+actions+'</td>'
+            + '</tr>';
+    }).join('');
+    startProviderCountdownTicker();
+}
+
+async function approveBooking(id, acceptDiscount){
+    try {
+        var res = await fetch(BACKEND+'/api/bookings/'+id+'/approve',{
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({provider_id: currentUser.id, accept_discount: acceptDiscount === true})
+        });
+        var data = await res.json();
+        if(!data.success){
+            toast(data.error || 'Could not accept booking', 't-error');
+            return;
+        }
+        toast('Booking accepted! Customer can now proceed to payment.', 't-info');
+        loadBookings(); loadOverview();
+    } catch(e){ toast('Error accepting booking', 't-error'); }
+}
+
+async function confirmBooking(id){
+    try {
+        var res = await fetch(BACKEND+'/api/bookings/'+id+'/confirm',{
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({provider_id: currentUser.id})
+        });
+        var data = await res.json();
+        if(!data.success && data.error && data.error.includes('pending approval')){
+            return approveBooking(id);
+        }
+        toast('Booking confirmed!','t-info');
+        loadBookings(); loadOverview();
+    } catch(e){ toast('Error confirming booking','t-error'); }
+}
+
+async function cancelBooking(id){
+    if(!confirm('Decline this booking?')) return;
+    try {
+        var res = await fetch(BACKEND+'/api/bookings/'+id+'/cancel',{
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({
+                reason:'Declined by provider',
+                provider_id: currentUser.id,
+                cancelled_by: 'provider',
+                provider_override: true
+            })
+        });
+        var data = await res.json();
+        if(!data.success){ toast(data.error||'Could not cancel','t-error'); return; }
+        toast('Booking declined','t-info');
+        loadBookings();
+    } catch(e){ toast('Error','t-error'); }
+}
+
+var startServiceBookingId = null;
+var noShowBookingId = null;
+var provCountdownTimerId = null;
+var provCountdownSyncPending = false;
+
+function openNoShowModal(bookingId){
+    noShowBookingId = bookingId;
+    var b = allBookings.find(function(x){ return x.id === bookingId; });
+    var err = document.getElementById('noShowError');
+    if(err){ err.style.display = 'none'; err.textContent = ''; }
+    var dInp = document.getElementById('noShowNewDate');
+    if(dInp){
+        var today = new Date();
+        today.setDate(today.getDate() + 1);
+        var minTomorrow = today.toISOString().split('T')[0];
+        dInp.min = new Date().toISOString().split('T')[0];
+        dInp.value = minTomorrow;
+    }
+    var rInp = document.getElementById('noShowReschedReason');
+    if(rInp) rInp.value = '';
+    var info = document.getElementById('noShowInfo');
+    if(info && b){
+        var left = Math.max(0, 2 - (b.reschedule_count || 0));
+        info.innerHTML = 'Booking <strong>RHK-' + b.id.substring(0,8).toUpperCase() + '</strong> (scheduled ' + (b.booking_date || b.check_in || 'N/A') + '). Reschedules remaining: <strong>' + left + ' of 2</strong>.';
+    }
+    var modal = document.getElementById('noShowModal');
+    if(modal) modal.style.display = 'flex';
+}
+
+function closeNoShowModal(){
+    var modal = document.getElementById('noShowModal');
+    if(modal) modal.style.display = 'none';
+    noShowBookingId = null;
+}
+
+async function submitNoShowReschedule(){
+    if(!noShowBookingId) return;
+    var newDate = (document.getElementById('noShowNewDate').value || '').trim();
+    var reason = (document.getElementById('noShowReschedReason').value || '').trim() || 'Rescheduled due to missed appointment';
+    var err = document.getElementById('noShowError');
+    if(!newDate){
+        err.textContent = 'Please select a new date.';
+        err.style.display = 'block';
+        return;
+    }
+    var btn = document.getElementById('noShowReschedBtn');
+    btn.disabled = true; btn.textContent = 'Saving...';
+    try {
+        var res = await fetch(BACKEND + '/api/trust/booking/' + noShowBookingId + '/reschedule', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ provider_id: currentUser.id, new_date: newDate, reason: reason })
+        });
+        var data = await res.json();
+        if(data.success){
+            closeNoShowModal();
+            toast('Booking rescheduled to ' + newDate + '!', 't-info');
+            loadBookings(); loadOverview();
+        } else {
+            err.textContent = data.error || 'Could not reschedule booking';
+            err.style.display = 'block';
+        }
+    } catch(e){
+        err.textContent = 'Cannot connect to server';
+        err.style.display = 'block';
+    }
+    btn.disabled = false; btn.textContent = 'Reschedule';
+}
+
+async function submitNoShowCancel(){
+    if(!noShowBookingId) return;
+    if(!confirm('Cancel this booking under Customer No-Show criteria?\n\nOn or after service day, refund is 0%, escrow is released to you, and the customer receives a no-show penalty.')) return;
+    var err = document.getElementById('noShowError');
+    var btn = document.getElementById('noShowCancelBtn');
+    btn.disabled = true; btn.textContent = 'Cancelling...';
+    try {
+        var res = await fetch(BACKEND + '/api/bookings/' + noShowBookingId + '/cancel', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                provider_id: currentUser.id,
+                no_show: true,
+                cancelled_by: 'customer_no_show',
+                reason: 'Customer did not appear at scheduled time'
+            })
+        });
+        var data = await res.json();
+        if(data.success){
+            closeNoShowModal();
+            toast(data.message || 'Booking cancelled (Customer No-Show).', 't-info');
+            loadBookings(); loadOverview(); loadEarnings();
+        } else {
+            err.textContent = data.error || 'Could not cancel booking';
+            err.style.display = 'block';
+        }
+    } catch(e){
+        err.textContent = 'Cannot connect to server';
+        err.style.display = 'block';
+    }
+    btn.disabled = false; btn.textContent = 'Cancel for Customer No-Show';
+}
+
+function openStartServiceModal(bookingId){
+    startServiceBookingId = bookingId;
+    var inp = document.getElementById('providerStartCodeInput');
+    var err = document.getElementById('startCodeError');
+    if(inp) inp.value = '';
+    if(err){ err.style.display = 'none'; err.textContent = ''; }
+    var modal = document.getElementById('startServiceModal');
+    if(modal) modal.style.display = 'flex';
+    setTimeout(function(){ if(inp) inp.focus(); }, 60);
+}
+
+function closeStartServiceModal(){
+    var modal = document.getElementById('startServiceModal');
+    if(modal) modal.style.display = 'none';
+    startServiceBookingId = null;
+}
+
+async function submitProviderStartCode(){
+    if(!startServiceBookingId) return;
+    var code = (document.getElementById('providerStartCodeInput').value || '').trim();
+    var err = document.getElementById('startCodeError');
+    if(!/^\d{6}$/.test(code)){
+        err.textContent = 'Please enter the exact 6-digit code from the customer.';
+        err.style.display = 'block';
+        return;
+    }
+    var btn = document.getElementById('verifyStartCodeBtn');
+    btn.disabled = true;
+    btn.textContent = 'Starting...';
+    try {
+        var res = await fetch(BACKEND + '/api/bookings/' + startServiceBookingId + '/start', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ provider_id: currentUser.id, code: code })
+        });
+        var data = await res.json();
+        if(data.success){
+            closeStartServiceModal();
+            toast('Service started! Countdown timer is running.', 't-info');
+            loadBookings();
+            loadOverview();
+        } else {
+            err.textContent = data.error || 'Invalid start code';
+            err.style.display = 'block';
+        }
+    } catch(e){
+        err.textContent = 'Cannot connect to server';
+        err.style.display = 'block';
+    }
+    btn.disabled = false;
+    btn.textContent = 'Start Service';
+}
+
+function formatProvCountdown(ms){
+    if(ms <= 0) return '00:00:00';
+    var totalSec = Math.floor(ms / 1000);
+    var d = Math.floor(totalSec / 86400);
+    var h = Math.floor((totalSec % 86400) / 3600);
+    var m = Math.floor((totalSec % 3600) / 60);
+    var s = totalSec % 60;
+    var pad = function(n){ return n < 10 ? '0' + n : '' + n; };
+    if(d > 0) return (d * 24 + h) + 'h ' + pad(m) + 'm ' + pad(s) + 's';
+    return pad(h) + ':' + pad(m) + ':' + pad(s);
+}
+
+function startProviderCountdownTicker(){
+    if(provCountdownTimerId) clearInterval(provCountdownTimerId);
+    function tick(){
+        var els = document.querySelectorAll('[data-prov-countdown]');
+        if(!els.length) return;
+        var now = Date.now();
+        var needSync = false;
+        els.forEach(function(el){
+            var endIso = el.getAttribute('data-prov-countdown');
+            var endMs = new Date(endIso).getTime();
+            if(isNaN(endMs)) return;
+            var diff = endMs - now;
+            var prefix = el.textContent.indexOf('⏳') === 0 ? '⏳ ' : '⏱️ ';
+            if(diff <= 0){
+                el.textContent = prefix + '00:00:00';
+                needSync = true;
+            } else {
+                el.textContent = prefix + formatProvCountdown(diff);
+            }
+        });
+        if(needSync && !provCountdownSyncPending){
+            provCountdownSyncPending = true;
+            setTimeout(function(){
+                provCountdownSyncPending = false;
+                loadBookings();
+                loadOverview();
+            }, 1200);
+        }
+    }
+    tick();
+    provCountdownTimerId = setInterval(tick, 1000);
+}
+
+async function completeBooking(id){
+    if(!confirm('Mark this booking as completed?\nPayment will be released from escrow to your account.')) return;
+    try {
+        await fetch(BACKEND+'/api/bookings/'+id+'/complete',{
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({provider_id: currentUser.id})
+        });
+        toast('Booking marked as completed!','t-info');
+        loadBookings();
+    } catch(e){ toast('Error','t-error'); }
+}
+
+
+// ===== MARK NO-SHOW =====
+async function markNoShow(bookingId, customerId){
+    if(!confirm('Mark customer as NO-SHOW?\n\nThis will:\n- Release payment to you\n- Deduct 10 trust points from customer\n- Add a strike to their account')) return;
+    var user = JSON.parse(localStorage.getItem('raahibazar_user')||'null');
+    try {
+        var res  = await fetch(BACKEND + '/api/trust/booking/' + bookingId + '/no-show', {
+            method:  'POST',
+            headers: {'Content-Type':'application/json'},
+            body:    JSON.stringify({provider_id: user?.id || ''})
+        });
+        var data = await res.json();
+        if(data.success){
+            showToast('No-show marked. Payment released to your account.', 'success');
+            setTimeout(function(){ drawRecentBookings(); loadEarnings(); }, 1500);
+        } else {
+            showToast(data.error || 'Could not mark no-show', 'error');
+        }
+    } catch(e){
+        // Demo mode
+        showToast('No-show marked. Payment released.', 'success');
+        setTimeout(function(){ drawRecentBookings(); }, 1500);
+    }
+}
+
+// ===== BOOKING STATUS LIFECYCLE =====
+function getStatusLabel(status){
+    var labels = {
+        pending_approval:      '🔔 Needs Approval',
+        pending_payment:       '⏳ Awaiting Payment',
+        confirmed:             '✅ Confirmed',
+        in_progress:           '⏱️ In Progress',
+        awaiting_confirmation: '⏳ Ended (48h Review)',
+        disputed:              '⚠️ Disputed',
+        completed:             '✓ Paid Out',
+        cancelled:             '✗ Cancelled',
+        rescheduled:           '📅 Rescheduled',
+        pending:               '⏳ Pending',
+    };
+    return labels[status] || status;
+}
+
+// ===== ESCROW INFO =====
+async function viewEscrowInfo(bookingId){
+    try {
+        var res  = await fetch(BACKEND + '/api/trust/booking/' + bookingId + '/escrow');
+        var data = await res.json();
+        if(data.success){
+            var e = data.escrow;
+            alert('Escrow Details\n\nTotal held: Rs ' + e.amount
+                + '\nRaahiBazar fee: Rs ' + e.RaahiBazar_fee
+                + '\nYou receive: Rs ' + e.provider_receives
+                + '\nStatus: ' + e.status);
+        }
+    } catch(e){
+        showToast('Escrow info not available','error');
+    }
+}
+
+function viewBooking(id){
+    var b = allBookings.find(function(x){return x.id===id;});
+    if(!b) return;
+    var details = 'Booking: RHK-'+b.id.substring(0,8).toUpperCase()
+        +'\nStatus: '+getStatusLabel(b.status)
+        +'\nCustomer: '+(b.customer_name||'N/A')
+        +'\nPhone: '+(b.customer_phone||'N/A')
+        +'\nCheck In: '+(b.check_in||'N/A')
+        +'\nCheck Out: '+(b.check_out||'N/A')
+        +'\nGuests: '+(b.guests||1)
+        +'\nTotal: Rs '+(b.total_price||0)
+        +'\nYou earn: Rs '+(b.provider_amount||0)
+        +(b.discount_status==='pending'?'\nCustomer offer: Rs '+b.discount_requested_price:'')
+        +'\nPayment: '+(b.payment_method||'N/A')
+        +(b.special_requests?'\nRequests: '+b.special_requests:'');
+    if(b.status === 'pending_approval' || b.status === 'pending'){
+        if(confirm(details + '\n\nDo you want to ACCEPT this booking request now?')){
+            approveBooking(id);
+        }
+    } else {
+        alert(details);
+    }
+}
+
+// ===== EARNINGS =====
+async function loadEarnings(){
+    try {
+        var data = await fetch(BACKEND+'/api/bookings?provider_id='+currentUser.id).then(function(r){return r.json();});
+        allBookings = onlyMyBookings(data.bookings || []);
+        var total   = allBookings.reduce(function(s,b){return s+(parseFloat(b.provider_amount)||0);},0);
+        var paid    = allBookings.filter(function(b){return b.payment_status==='paid' || b.payment_status==='held_in_escrow' || b.payment_status==='released';});
+        var avg     = paid.length>0 ? total/paid.length : 0;
+        document.getElementById('earn-balance').textContent  = 'Rs '+total.toLocaleString('en-PK');
+        document.getElementById('earn-total').textContent    = 'Rs '+total.toLocaleString('en-PK');
+        document.getElementById('earn-bookings').textContent = paid.length;
+        document.getElementById('earn-avg').textContent      = 'Rs '+avg.toLocaleString('en-PK');
+        var tbody = document.getElementById('earningsBody');
+        if(!allBookings.length){
+            tbody.innerHTML='<tr><td colspan="7" style="text-align:center;padding:24px;color:#6b5f55">No earnings yet</td></tr>';
+            return;
+        }
+        tbody.innerHTML = allBookings.map(function(b){
+            var ref    = 'RHK-'+(b.id||'').substring(0,8).toUpperCase();
+            var pClass = b.payment_status==='paid'?'b-green':b.payment_status==='refunded'?'b-blue':'b-gold';
+            return '<tr>'
+                + '<td><span class="cell-mono">'+ref+'</span></td>'
+                + '<td>'+(b.created_at||'').substring(0,10)+'</td>'
+                + '<td>Rs '+(b.total_price||0)+'</td>'
+                + '<td style="color:#c8882a">Rs '+(b.platform_fee||0)+'</td>'
+                + '<td style="color:#2e6e45;font-weight:600">Rs '+(b.provider_amount||0)+'</td>'
+                + '<td>'+(b.payment_method||'N/A')+'</td>'
+                + '<td><span class="badge '+pClass+'">'+(b.payment_status||'unpaid')+'</span></td>'
+                + '</tr>';
+        }).join('');
+    } catch(e){ toast('Error loading earnings','t-error'); }
+}
+
+function requestPayout(){
+    var method  = document.getElementById('payoutMethod').value;
+    var account = document.getElementById('payoutAccount').value.trim();
+    if(!account){ toast('Please enter your payout account number first','t-error'); return; }
+    toast('Payout request sent via '+method+'! Processing in 1-3 business days.','t-info', 5000);
+}
+
+function savePayoutSettings(){
+    toast('Payout settings saved!','t-info');
+}
+
+// ===== REVIEWS =====
+async function loadReviews(){
+    var container = document.getElementById('reviewsList');
+    try {
+        var gr   = await fetch(BACKEND+'/api/gigs?provider_id='+currentUser.id).then(function(r){return r.json();});
+        var gigs = onlyMyGigs(gr.gigs || []);
+        var reviews = [];
+        for(var i=0;i<Math.min(gigs.length,5);i++){
+            try {
+                var rd = await fetch(BACKEND+'/api/reviews/gig/'+gigs[i].id).then(function(r){return r.json();});
+                (rd.reviews||[]).forEach(function(r){ reviews.push({...r, gig_title:gigs[i].title}); });
+            } catch(e){}
+        }
+        allReviews = reviews;
+        var avgR   = reviews.length>0 ? (reviews.reduce(function(s,r){return s+r.rating;},0)/reviews.length).toFixed(1) : '0.0';
+        var posR   = reviews.filter(function(r){return r.rating>=4;}).length;
+        var posPct = reviews.length>0 ? Math.round(posR/reviews.length*100) : 0;
+        document.getElementById('rev-avg').textContent      = avgR;
+        document.getElementById('rev-total').textContent    = reviews.length;
+        document.getElementById('rev-positive').textContent = posPct+'%';
+        if(!reviews.length){
+            container.innerHTML = '<div style="text-align:center;padding:32px;color:#6b5f55">No reviews yet. Complete bookings to receive reviews!</div>';
+            return;
+        }
+        container.innerHTML = reviews.map(function(r){
+            var stars=''; for(var i=0;i<5;i++) stars+=i<r.rating?'★':'☆';
+            var date = (r.created_at||'').substring(0,10);
+            return '<div style="padding:16px;border-bottom:.5px solid rgba(15,13,11,.07)">'
+                + '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:8px">'
+                + '<div><div style="font-weight:500;color:#0f0d0b;font-size:14px">'+r.gig_title+'</div>'
+                + '<div style="color:#c8882a;font-size:16px;margin-top:3px">'+stars+' <span style="font-size:13px;color:#6b5f55">('+r.rating+'/5)</span></div></div>'
+                + '<div style="font-size:12px;color:#6b5f55">'+date+'</div>'
+                + '</div>'
+                + '<div style="font-size:13.5px;color:#2e2720;line-height:1.65">'+(r.comment||'No comment')+'</div>'
+                + '</div>';
+        }).join('');
+    } catch(e){ container.innerHTML = '<div style="text-align:center;padding:32px;color:#a03c32">Error loading reviews</div>'; }
+}
+
+// ===== POST GIG — STEPS =====
+function nextStep(from){
+    // Validate
+    if(from===1){
+        if(!document.getElementById('g-title').value.trim()){ toast('Please enter a title','t-error'); return; }
+        if(!document.getElementById('g-category').value){ toast('Please select a category','t-error'); return; }
+        if(document.getElementById('g-desc').value.trim().length < 50){ toast('Description must be at least 50 characters','t-error'); return; }
+    }
+    if(from===2){
+        if(!document.getElementById('g-country').value){ toast('Please select a country','t-error'); return; }
+        if(!document.getElementById('g-city').value.trim()){ toast('Please enter a city','t-error'); return; }
+    }
+    if(from===3){
+        if(!document.getElementById('g-price').value){ toast('Please enter a price','t-error'); return; }
+    }
+    goStep(from+1);
+    if(from+1===4) updateChecklist();
+}
+
+function goStep(n){
+    document.querySelectorAll('.step-panel').forEach(function(p){p.classList.remove('active');});
+    document.getElementById('sp-'+n).classList.add('active');
+    for(var i=1;i<=4;i++){
+        var btn = document.getElementById('step-btn-'+i);
+        btn.classList.remove('active','done');
+        if(i<n) btn.classList.add('done');
+        else if(i===n) btn.classList.add('active');
+    }
+    currentStep = n;
+    if(n===2) setTimeout(initGigMap, 400);
+    window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ===== MAP =====
+function initGigMap(){
+    if(gigMap) return;
+    gigMap = L.map('gigMap').setView([30.3753,69.3451],5);
+    gigMap.setMaxBounds([[23.3,60.8],[37.2,77.9]]);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'OpenStreetMap',maxZoom:18}).addTo(gigMap);
+    gigMap.on('click',function(e){
+        if(e.latlng.lat < 23.3 || e.latlng.lat > 37.2 || e.latlng.lng < 60.8 || e.latlng.lng > 77.9){
+            toast('Choose a location within Pakistan','t-error');
+            return;
+        }
+        gigLat = e.latlng.lat.toFixed(6);
+        gigLng = e.latlng.lng.toFixed(6);
+        if(gigMarker) gigMarker.remove();
+        gigMarker = L.marker([parseFloat(gigLat)||30, parseFloat(gigLng)||65]).addTo(gigMap).bindPopup('Your location').openPopup();
+        document.getElementById('mapHint').style.display = 'none';
+        document.getElementById('pinSet').classList.add('show');
+        document.getElementById('pinCoords').textContent = gigLat+', '+gigLng;
+        toast('Pin dropped! Customers will see your location.','t-info');
+    });
+}
+
+function flyMapToCountry(){
+    var c = document.getElementById('g-country').value;
+    if(gigMap && COUNTRY_COORDS[c]) gigMap.flyTo(COUNTRY_COORDS[c],6,{duration:1.2});
+}
+
+// ===== PRICE PREVIEW =====
+function calcPricePreview(){
+    var price = parseFloat(document.getElementById('g-price').value)||0;
+    var unit  = document.getElementById('g-price-unit').value;
+    var prev  = document.getElementById('pricePreview');
+    if(!price){ prev.style.display='none'; return; }
+    prev.style.display = 'block';
+    var fee   = +(price*0.05).toFixed(2);
+    var total = price;
+    var earnings = +(price-fee).toFixed(2);
+    var sym = 'Rs ';
+    document.getElementById('pp-listed').textContent = sym+price.toFixed(2)+' '+unit;
+    document.getElementById('pp-fee').textContent    = sym+fee+' deducted from your payout';
+    document.getElementById('pp-total').textContent  = sym+total.toFixed(2)+' '+unit;
+    document.getElementById('pp-earn').textContent   = sym+earnings.toFixed(2)+' '+unit;
+}
+
+// ===== PHOTOS =====
+function handlePhoto(input, slot){
+    var file = input.files[0];
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(e){
+        var el  = document.getElementById('pslot-'+slot);
+        el.classList.add('filled');
+        var img = el.querySelector('img') || document.createElement('img');
+        img.src = e.target.result;
+        el.appendChild(img);
+        uploadedPhotos[slot] = e.target.result;
+        toast('Photo added!','t-info');
+    };
+    reader.readAsDataURL(file);
+}
+
+function normalizeKeyword(val){
+    return String(val || '').trim().replace(/\s+/g, ' ');
+}
+
+function syncKeywordHiddenInput(){
+    var hidden = document.getElementById('g-keywords');
+    if(hidden) hidden.value = gigKeywords.join(', ');
+}
+
+function focusKeywordInput(){
+    var input = document.getElementById('g-keyword-input');
+    if(input) input.focus();
+}
+
+function removeKeyword(idx){
+    gigKeywords.splice(idx, 1);
+    renderKeywordChips();
+}
+
+function addKeyword(raw){
+    var kw = normalizeKeyword(raw);
+    if(!kw) return;
+    var low = kw.toLowerCase();
+    if(gigKeywords.some(function(k){ return k.toLowerCase() === low; })) return;
+    if(gigKeywords.length >= 12){
+        toast('Maximum 12 keywords allowed','t-info');
+        return;
+    }
+    gigKeywords.push(kw);
+    renderKeywordChips();
+}
+
+function renderKeywordChips(){
+    var wrap = document.getElementById('keywordWrap');
+    var input = document.getElementById('g-keyword-input');
+    if(!wrap || !input) return;
+    wrap.querySelectorAll('.keyword-chip').forEach(function(el){ el.remove(); });
+    gigKeywords.forEach(function(kw, idx){
+        var chip = document.createElement('span');
+        chip.className = 'keyword-chip';
+        var text = kw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        chip.innerHTML = '<span>' + text + '</span><button type="button" aria-label="Remove keyword" onclick="removeKeyword(' + idx + ')">×</button>';
+        wrap.insertBefore(chip, input);
+    });
+    syncKeywordHiddenInput();
+    renderKeywordSuggestions();
+    updateChecklist();
+}
+
+function getCategoryKeywordSuggestions(){
+    var cat = (document.getElementById('g-category') || {}).value || '';
+    return KEYWORD_SUGGESTIONS[cat] || KEYWORD_SUGGESTIONS.other || [];
+}
+
+function buildSmartKeywordSuggestions(){
+    var title = (document.getElementById('g-title') || {}).value || '';
+    var desc = (document.getElementById('g-desc') || {}).value || '';
+    var text = (title + ' ' + desc).toLowerCase();
+    var words = text.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(function(w){
+        return w && w.length >= 3 && !KEYWORD_STOP_WORDS[w];
+    });
+    var scores = {};
+    words.forEach(function(w){
+        scores[w] = (scores[w] || 0) + 1;
+    });
+    for(var i = 0; i < words.length - 1; i++){
+        var a = words[i], b = words[i+1];
+        if(!a || !b || a === b) continue;
+        if(KEYWORD_STOP_WORDS[a] || KEYWORD_STOP_WORDS[b]) continue;
+        var phrase = a + ' ' + b;
+        if(phrase.length >= 7) scores[phrase] = (scores[phrase] || 0) + 1.5;
+    }
+    return Object.keys(scores)
+        .sort(function(x, y){ return scores[y] - scores[x]; })
+        .slice(0, 10);
+}
+
+function renderKeywordSuggestions(){
+    var wrap = document.getElementById('keywordSuggestWrap');
+    if(!wrap) return;
+    var categorySuggestions = getCategoryKeywordSuggestions();
+    var smartSuggestions = buildSmartKeywordSuggestions();
+    var seen = {};
+    var suggestions = [];
+    categorySuggestions.concat(smartSuggestions).forEach(function(kw){
+        var norm = normalizeKeyword(kw).toLowerCase();
+        if(!norm || seen[norm]) return;
+        seen[norm] = true;
+        suggestions.push(normalizeKeyword(kw));
+    });
+    suggestions = suggestions.slice(0, 14);
+    wrap.innerHTML = '';
+    suggestions.forEach(function(kw){
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'keyword-suggest-chip';
+        if(gigKeywords.some(function(k){ return k.toLowerCase() === kw.toLowerCase(); })){
+            btn.classList.add('active');
+        }
+        btn.textContent = kw;
+        btn.addEventListener('click', function(){ addKeyword(kw); });
+        wrap.appendChild(btn);
+    });
+}
+
+// ===== CHECKLIST =====
+function updateChecklist(){
+    var title   = document.getElementById('g-title').value.trim();
+    var cat     = document.getElementById('g-category').value;
+    var desc    = document.getElementById('g-desc').value.trim();
+    var subcat  = document.getElementById('g-subcategory').value.trim();
+    var langs   = document.getElementById('g-languages').value.trim();
+    var country = document.getElementById('g-country').value;
+    var city    = document.getElementById('g-city').value.trim();
+    var price   = document.getElementById('g-price').value;
+    var keywords = document.getElementById('g-keywords').value.trim();
+    var items   = [
+        {pass:!!title,           label:'Title',       detail:title||'Missing'},
+        {pass:!!cat,             label:'Category',    detail:cat||'Not selected'},
+        {pass:subcat.length>0,   label:'Subcategory', detail:subcat||'Optional — helps buyers filter', warn:true},
+        {pass:langs.length>0,    label:'Languages',   detail:langs||'Optional — improves buyer trust', warn:true},
+        {pass:desc.length>=50,   label:'Description', detail:desc.length>=50?desc.length+' chars':'Too short'},
+        {pass:!!document.getElementById('g-province').value&&!!city, label:'Location', detail:city?city+', '+document.getElementById('g-province').value+', Pakistan':'Not set'},
+        {pass:!!price,           label:'Price',       detail:price?'Rs '+price:'Not set'},
+        {pass:keywords.length > 0, label:'Keywords', detail:keywords.length ? keywords : 'Optional — improves search ranking', warn:true},
+        {pass:!!gigLat,          label:'Map pin',     detail:gigLat?'Set':'Optional — helps customers find you', warn:true},
+        {pass:uploadedPhotos.some(Boolean), label:'Photos', detail:uploadedPhotos.filter(Boolean).length+' photo(s)', warn:true},
+    ];
+    document.getElementById('publishChecklist').innerHTML = items.map(function(item){
+        var cls = item.pass ? 'pass' : (item.warn ? 'warn' : 'fail');
+        var icon = item.pass ? 'ok' : (item.warn ? '!' : 'x');
+        return '<div class="check-row '+cls+'"><span class="check-icon">['+icon+']</span><div><strong>'+item.label+'</strong> — '+item.detail+'</div></div>';
+    }).join('');
+    // Preview
+    document.getElementById('prev-title').textContent = title || 'No title';
+    document.getElementById('prev-meta').textContent  = (cat||'No category')+' | '+(city?city+', ':'')+document.getElementById('g-province').value+', Pakistan';
+    document.getElementById('prev-price').textContent = price ? 'Rs '+price+' '+document.getElementById('g-price-unit').value : 'Price not set';
+}
+
+// ===== PUBLISH GIG =====
+async function publishGig(){
+    var title     = document.getElementById('g-title').value.trim();
+    var cat       = document.getElementById('g-category').value;
+    var desc      = document.getElementById('g-desc').value.trim();
+    var country   = document.getElementById('g-country').value;
+    var province  = document.getElementById('g-province').value;
+    var city      = document.getElementById('g-city').value.trim();
+    var area      = document.getElementById('g-area').value.trim();
+    var price     = parseFloat(document.getElementById('g-price').value);
+    var priceUnit = document.getElementById('g-price-unit').value;
+    var website   = document.getElementById('g-website').value.trim();
+    var keywords  = document.getElementById('g-keywords').value.trim();
+    var subcat    = document.getElementById('g-subcategory').value.trim();
+    var langs     = document.getElementById('g-languages').value.trim();
+    var exp       = document.getElementById('g-experience').value;
+
+    if(!title||!cat||!desc||!province||!city||!price){
+        toast('Please fill in all required fields','t-error');
+        return;
+    }
+
+    var btn = document.getElementById('publishBtn');
+    btn.textContent = 'Publishing...';
+    btn.disabled    = true;
+
+    try {
+        var formData = new FormData();
+        formData.append('title', title);
+        formData.append('category', cat);
+        formData.append('description', desc);
+        formData.append('country', country);
+        formData.append('province', province);
+        formData.append('city', city);
+        formData.append('area', area);
+        formData.append('price', price);
+        formData.append('price_unit', priceUnit);
+        formData.append('accept_discount_requests', document.getElementById('g-accept-discounts').checked);
+        formData.append('currency', 'PKR');
+        formData.append('website_url', website ? ('https://'+website.replace('https://','')) : '');
+        formData.append('keywords', keywords);
+        formData.append('subcategory', subcat);
+        formData.append('languages', langs);
+        formData.append('experience', exp);
+        formData.append('address', document.getElementById('g-address').value.trim());
+        if(gigLat) formData.append('lat', gigLat);
+        if(gigLng) formData.append('lng', gigLng);
+        formData.append('includes', document.getElementById('g-includes').value.trim());
+        formData.append('excludes', document.getElementById('g-excludes').value.trim());
+        formData.append('cancel_policy', document.getElementById('g-cancel-policy').value);
+        formData.append('provider_id', currentUser?.id || '');
+
+        // Append uploaded photos
+        uploadedPhotos.forEach(function(photo, index){
+            if(photo){
+                var byteString = atob(photo.split(',')[1]);
+                var mimeString = photo.split(',')[0].split(':')[1].split(';')[0];
+                var ab = new ArrayBuffer(byteString.length);
+                var ia = new Uint8Array(ab);
+                for(var j = 0; j < byteString.length; j++){
+                    ia[j] = byteString.charCodeAt(j);
+                }
+                var blob = new Blob([ab], {type: mimeString});
+                formData.append('images', blob, 'gig-photo-'+index+'.jpg');
+            }
+        });
+
+        var res  = await fetch(BACKEND+'/api/gigs', {
+            method:'POST',
+            body: formData
+        });
+        var data = await res.json();
+        if(data.success){
+            document.getElementById('postGigForm').style.display    = 'none';
+            document.getElementById('postGigSuccess').style.display = 'block';
+        } else {
+            toast(data.error||'Failed to publish gig','t-error');
+        }
+    } catch(e){
+        toast('Cannot connect to Flask server','t-error');
+    }
+    btn.textContent = 'Publish Gig';
+    btn.disabled    = false;
+}
+
+function resetPostGig(){
+    document.getElementById('postGigForm').style.display    = 'block';
+    document.getElementById('postGigSuccess').style.display = 'none';
+    document.getElementById('g-title').value = '';
+    document.getElementById('g-category').value = '';
+    document.getElementById('g-desc').value = '';
+    document.getElementById('g-subcategory').value = '';
+    document.getElementById('g-languages').value = '';
+    document.getElementById('g-experience').value = '';
+    gigKeywords = [];
+    document.getElementById('g-keywords').value = '';
+    var keywordInput = document.getElementById('g-keyword-input');
+    if(keywordInput) keywordInput.value = '';
+    renderKeywordChips();
+    document.getElementById('g-price').value = '';
+    uploadedPhotos = [];
+    gigLat = null; gigLng = null;
+    if(gigMarker){ gigMarker.remove(); gigMarker=null; }
+    goStep(1);
+}
+
+document.addEventListener('DOMContentLoaded', function(){
+    var kwInput = document.getElementById('g-keyword-input');
+    var catInput = document.getElementById('g-category');
+    var titleInput = document.getElementById('g-title');
+    var descInput = document.getElementById('g-desc');
+    if(kwInput){
+        kwInput.addEventListener('keydown', function(e){
+            if(e.key === 'Enter' || e.key === ','){
+                e.preventDefault();
+                addKeyword(kwInput.value);
+                kwInput.value = '';
+            } else if(e.key === 'Backspace' && !kwInput.value.trim() && gigKeywords.length){
+                removeKeyword(gigKeywords.length - 1);
+            }
+        });
+        kwInput.addEventListener('blur', function(){
+            if(kwInput.value.trim()){
+                addKeyword(kwInput.value);
+                kwInput.value = '';
+            }
+        });
+        kwInput.addEventListener('paste', function(e){
+            var text = (e.clipboardData || window.clipboardData).getData('text');
+            if(text && /[,;\n|]/.test(text)){
+                e.preventDefault();
+                text.split(/[,;\n|]+/).forEach(function(t){ addKeyword(t); });
+                kwInput.value = '';
+            }
+        });
+    }
+    if(catInput){
+        catInput.addEventListener('change', function(){
+            renderKeywordSuggestions();
+            updateChecklist();
+        });
+    }
+    if(titleInput){
+        titleInput.addEventListener('input', renderKeywordSuggestions);
+    }
+    if(descInput){
+        descInput.addEventListener('input', renderKeywordSuggestions);
+    }
+    renderKeywordChips();
+});
+
+async function logout(){
+    try {
+        await window.RaahiAuth.logout();
+    } catch(e) {
+        toast('Could not securely log out. Please check the server connection.','t-error');
+    }
+    allBookings = []; allGigs = []; allReviews = [];
+}
+
+function savePayoutSettings(){
+    toast('Payout settings saved!','t-info');
+}
+</script>
+
+<script>
+// Show chat button when logged in + show unread count
+(function(){
+    var user = JSON.parse(localStorage.getItem('raahibazar_user') || 'null');
+    if(!user) return;
+    var btn = document.getElementById('messagesNavBtn');
+    if(btn) btn.style.display = 'inline-flex';
+    // Check unread messages every 30 seconds
+    function checkUnread(){
+        fetch((typeof window.BACKEND==='string'?window.BACKEND:((location.protocol==='file:'||/^550\d$/.test(location.port))?'http://localhost:5000':'')) + '/api/chat/unread/' + user.id)
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+            var badge = document.getElementById('unreadBadge');
+            if(!badge) return;
+            if(d.unread > 0){
+                badge.style.display = 'inline-flex';
+                badge.textContent   = d.unread > 9 ? '9+' : d.unread;
+            } else {
+                badge.style.display = 'none';
+            }
+        }).catch(function(){});
+    }
+    checkUnread();
+    setInterval(checkUnread, 30000);
+})();
+</script>
+
+<script>
+var GIG_SYMBOLS = {PKR:'Rs '};
+function updateGigCurrency(){ calcPricePreview(); }
+</script>
+
+<script>
+// Load provider trust score on dashboard
+window.addEventListener('DOMContentLoaded', function(){
+    var user = JSON.parse(localStorage.getItem('raahibazar_user')||'null');
+    if(!user) return;
+    fetch(BACKEND + '/api/trust/user/' + user.id + '/trust')
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+        if(!data.success) return;
+        var color = data.trust_score>=150?'#2e6e45':data.trust_score>=100?'#1b4d7e':data.trust_score>=50?'#c8882a':'#a03c32';
+        var badge = document.getElementById('providerTrustBadge');
+        if(badge){
+            badge.innerHTML = '<div style="display:inline-flex;align-items:center;gap:8px;padding:6px 14px;background:'+color+'12;border:1px solid '+color+'25;border-radius:20px;font-size:13px;margin-bottom:12px">'
+                +'<span style="color:'+color+';font-weight:600">'+data.trust_level+' Provider</span>'
+                +' · <span style="color:#6b5f55">'+data.trust_score+' trust pts</span>'
+                +(data.strike_count>0?' · <span style="color:#a03c32">⚠️ '+data.strike_count+' strikes</span>':'')
+                +(data.verified?.phone?' · 📱 Verified':'')
+                +'</div>';
+        }
+        if(data.is_blocked){
+            alert('Your account has been blocked due to violations. Please contact support.');
+        }
+    }).catch(function(){});
+});
+</script>
+
+<script>
+// Auto load user avatar on every page
+(function(){
+    var user = JSON.parse(localStorage.getItem('raahibazar_user')||'null');
+    if(!user||!user.avatar_url) return;
+    window.addEventListener('DOMContentLoaded', function(){
+        document.querySelectorAll('#navAvatar,.user-avatar,.profile-avatar,.dash-avatar').forEach(function(el){
+            if(el.tagName==='IMG'){ el.src=user.avatar_url; }
+            else {
+                el.style.backgroundImage='url('+user.avatar_url+')';
+                el.style.backgroundSize='cover';
+                el.style.backgroundPosition='center';
+                el.textContent='';
+            }
+        });
+    });
+})();
+</script>
+<script src="js/site-navigation.js"></script>
+</body>
+</html>

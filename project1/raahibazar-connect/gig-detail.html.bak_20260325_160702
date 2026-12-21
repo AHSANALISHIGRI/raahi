@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gig Detail — RaahiBazar</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+.gig-detail-layout{max-width:1100px;margin:0 auto;padding:90px 48px 60px;display:grid;grid-template-columns:1fr 340px;gap:36px;align-items:start}
+.gd-left{}
+.gd-right{position:sticky;top:90px}
+.gig-hero-img{width:100%;height:380px;border-radius:var(--radius);object-fit:cover;background:linear-gradient(135deg,var(--peak),var(--moss));display:flex;align-items:center;justify-content:center;font-size:88px;margin-bottom:28px;position:relative}
+.gig-photos-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+.gig-photo-thumb{height:80px;border-radius:var(--radius-sm);background:var(--warm);border:.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:24px;cursor:pointer;transition:all .2s}
+.gig-photo-thumb:hover{border-color:var(--peak)}
+.gd-title{font-family:'Cormorant Garamond',serif;font-size:34px;font-weight:700;color:var(--ink);line-height:1.15;margin-bottom:10px;letter-spacing:-.5px}
+.gd-meta-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.gd-location{font-size:14px;color:var(--ink3);display:flex;align-items:center;gap:5px}
+.gd-cat{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.7px;color:var(--peak);padding:4px 11px;background:rgba(27,77,126,.07);border-radius:20px}
+.gd-rating-big{display:flex;align-items:center;gap:7px}
+.gd-stars{color:var(--gold);font-size:17px;letter-spacing:1px}
+.gd-rating-num{font-size:16px;font-weight:600;color:var(--ink)}
+.gd-rating-count{font-size:13px;color:var(--ink3)}
+.gd-verified{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--moss);font-weight:500}
+.section-divider{height:.5px;background:var(--border);margin:24px 0}
+.gd-section-title{font-size:17px;font-weight:600;color:var(--ink);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.gd-desc{font-size:15px;color:var(--ink2);line-height:1.78;margin-bottom:18px}
+.includes-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px}
+.include-item{display:flex;align-items:flex-start;gap:8px;font-size:13.5px;color:var(--ink2);padding:6px 0}
+.include-icon{flex-shrink:0;margin-top:1px}
+.policy-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.policy-chip{padding:6px 14px;border:.5px solid var(--border2);border-radius:20px;font-size:13px;color:var(--ink2);display:flex;align-items:center;gap:6px}
+.gd-map{height:280px;border-radius:var(--radius-sm);border:.5px solid var(--border);overflow:hidden;margin-bottom:10px}
+.directions-btn{display:flex;align-items:center;gap:8px;padding:10px 18px;border:.5px solid var(--peak);color:var(--peak);background:transparent;border-radius:var(--radius-sm);font-size:13.5px;font-weight:500;cursor:pointer;font-family:'Outfit',sans-serif;transition:all .2s}
+.directions-btn:hover{background:var(--peak);color:#fff}
+.reviews-list{display:flex;flex-direction:column;gap:16px}
+.review-item{border:.5px solid var(--border);border-radius:var(--radius-sm);padding:18px}
+.review-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px;gap:10px}
+.review-author{display:flex;align-items:center;gap:10px}
+.review-avatar{width:36px;height:36px;border-radius:50%;background:var(--peak);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:#fff;flex-shrink:0}
+.review-name{font-size:14px;font-weight:600;color:var(--ink)}
+.review-date{font-size:12px;color:var(--ink3)}
+.review-stars{color:var(--gold);font-size:14px;letter-spacing:1px}
+.review-comment{font-size:14px;color:var(--ink2);line-height:1.65}
+
+/* BOOKING CARD */
+.booking-card{background:#fff;border:.5px solid var(--border);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow)}
+.bc-price{display:flex;align-items:baseline;gap:6px;margin-bottom:18px}
+.bc-price-val{font-family:'Cormorant Garamond',serif;font-size:32px;font-weight:700;color:var(--ink)}
+.bc-price-unit{font-size:14px;color:var(--ink3)}
+.bc-website{display:flex;align-items:center;gap:8px;padding:10px 14px;background:rgba(27,77,126,.05);border:.5px solid rgba(27,77,126,.2);border-radius:var(--radius-sm);margin-bottom:14px;font-size:13px;color:var(--peak);text-decoration:none;transition:all .2s}
+.bc-website:hover{background:rgba(27,77,126,.1)}
+.bc-badge{font-size:11.5px;color:var(--moss);font-weight:500;margin-bottom:14px;display:flex;align-items:center;gap:5px}
+.bc-share{display:flex;gap:8px;margin-top:14px}
+.bc-share-btn{flex:1;padding:9px;border:.5px solid var(--border2);border-radius:var(--radius-sm);background:#fff;cursor:pointer;font-size:13px;font-family:'Outfit',sans-serif;color:var(--ink2);transition:all .2s;display:flex;align-items:center;justify-content:center;gap:5px}
+.bc-share-btn:hover{border-color:var(--peak);color:var(--peak)}
+@media(max-width:900px){.gig-detail-layout{grid-template-columns:1fr;padding:80px 20px 40px}.gd-right{position:static}}
+</style>
+<script>
+
+document.addEventListener('DOMContentLoaded', function(){
+    if(typeof L === 'undefined') return;
+    var _origMarker  = L.marker.bind(L);
+    var _origSetView = L.Map.prototype.setView;
+    L.marker = function(latlng, options){
+        if(!latlng || !latlng[0] || !latlng[1] || isNaN(latlng[0]) || isNaN(latlng[1])){
+            latlng = [30, 65];
+        }
+        return _origMarker(latlng, options);
+    };
+    L.Map.prototype.setView = function(center, zoom, options){
+        if(!center || isNaN(center[0]) || isNaN(center[1])){
+            center = [30, 65];
+        }
+        return _origSetView.call(this, center, zoom, options);
+    };
+});
+</script>
+</head>
+<body>
+<nav class="nav" id="mainNav">
+  <a href="index.html" class="nav-logo"><div class="nav-logo-icon">🌍</div>Raahi<span>PK</span></a>
+  <ul class="nav-links"><li><a href="index.html">Home</a></li><li><a href="gigs.html">Browse Gigs</a></li></ul>
+  <div class="nav-right"><div id="navCurrencySelector"></div><a href="chat.html" id="messagesNavBtn" style="display:none;position:relative;width:36px;height:36px;border-radius:50%;background:rgba(27,77,126,.1);border:1px solid rgba(27,77,126,.2);align-items:center;justify-content:center;font-size:18px;text-decoration:none" title="Messages">
+            💬
+            <span id="unreadBadge" style="display:none;position:absolute;top:-3px;right:-3px;width:16px;height:16px;border-radius:50%;background:#a03c32;color:#fff;font-size:9px;font-weight:700;align-items:center;justify-content:center">0</span>
+        </a>
+        <a href="login.html" class="btn btn-ghost" id="loginNavBtn">Log In</a><div id="userNavMenu" style="display:none;align-items:center;gap:8px"><a href="profile.html" class="btn btn-ghost">👤 <span class="user-name">Account</span></a></div><a href="register.html" class="btn btn-primary">Join Free →</a></div>
+</nav>
+
+<div class="gig-detail-layout" id="gigDetailLayout">
+  <div style="text-align:center;padding:80px;grid-column:1/-1" id="loadingState">
+    <div class="loading-spinner">Loading gig details...</div>
+  </div>
+</div>
+
+<!-- BOOKING MODAL -->
+<div class="modal-overlay" id="bookingModal">
+  <div class="modal-box">
+    <div class="modal-head"><h3>Book this Service</h3><button class="modal-close" onclick="closeBookingModal()">×</button></div>
+    <div class="modal-body">
+      <div style="background:var(--warm);border-radius:8px;padding:14px;margin-bottom:18px"><div style="font-size:15px;font-weight:600" id="bm-title"></div><div style="font-size:12px;color:var(--peak);text-transform:uppercase;margin-top:3px" id="bm-category"></div><div style="font-size:13px;color:var(--ink3);margin-top:3px" id="bm-price"></div></div>
+      <div class="form-row"><div class="form-group"><label class="form-label">Check In</label><input type="date" class="form-input" id="bm-checkin" onchange="updateBookingPrice()"></div><div class="form-group"><label class="form-label">Check Out</label><input type="date" class="form-input" id="bm-checkout"></div></div>
+      <div class="form-row"><div class="form-group"><label class="form-label">Nights / Days</label><input type="number" class="form-input" id="bm-nights" value="1" min="1" onchange="updateBookingPrice()"></div><div class="form-group"><label class="form-label">Guests</label><input type="number" class="form-input" id="bm-guests" value="1" min="1"></div></div>
+      <div class="form-group"><label class="form-label">Special requests</label><textarea class="form-textarea" rows="2" placeholder="Any special requirements..."></textarea></div>
+      <div class="booking-price-breakdown"><div class="bpb-row"><span>Service price</span><span id="bm-base">$0</span></div><div class="bpb-row"><span>RaahiBazar fee 5%</span><span id="bm-fee">$0</span></div><div class="bpb-row"><span>Total</span><span id="bm-total">$0</span></div></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-ghost" onclick="closeBookingModal()">Cancel</button><button class="btn btn-peak" onclick="confirmBooking()">Confirm Booking →</button></div>
+  </div>
+</div>
+
+<div class="chat-widget"><div class="chat-panel" id="chatPanel"><div class="chat-panel-head"><span>💬</span><h4>RaahiBazar Support</h4><button class="chat-close" id="chatClose">×</button></div><div class="chat-messages" id="chatMessages"></div><div class="chat-input-row"><input class="chat-input" id="chatInput" type="text" placeholder="Ask anything..."><button class="chat-send" id="chatSend">Send</button></div></div><button class="chat-btn" id="chatBtn">💬</button></div>
+
+<script src="js/main.js"></script>
+<script>
+var BACKEND = 'http://';
+const GIG_COORDS = { 'Istanbul':[41.0082,28.9784],'Gilgit-Baltistan':[35.8,74.5],'Dubai':[25.2048,55.2708],'Kuala Lumpur':[3.139,101.6869],'Islamabad':[33.7294,73.0931],'Hunza':[36.3167,74.65],'Skardu':[35.3,75.55],'Karachi':[24.8607,67.0011],'Lahore':[31.5497,74.3436],'London':[51.5074,-0.1278],'Paris':[48.8566,2.3522],'Riyadh':[24.6877,46.7219],'Diamer':[35.5,74.0] };
+
+async function loadGigDetail(){
+  const id = new URLSearchParams(window.location.search).get('id');
+  if(!id){ document.getElementById('gigDetailLayout').innerHTML = '<div style="text-align:center;padding:80px;grid-column:1/-1">No gig ID in URL.</div>'; return; }
+  try {
+    const res  = await fetch(`${BACKEND}/api/gigs/${id}`);
+    const data = await res.json();
+    const gig  = data.gig;
+    if(!gig){ document.getElementById('gigDetailLayout').innerHTML = '<div style="text-align:center;padding:80px;grid-column:1/-1">Gig not found.</div>'; return; }
+    renderGigDetail(gig);
+    // load reviews
+    const rr  = await fetch(`${BACKEND}/api/reviews/gig/${id}`);
+    const rd  = await rr.json();
+    renderReviews(rd.reviews || [], gig);
+  } catch(e){
+    document.getElementById('gigDetailLayout').innerHTML = '<div style="text-align:center;padding:80px;grid-column:1/-1;color:var(--rose)">⚠️ Cannot connect to Flask. Make sure server is running.</div>';
+  }
+}
+
+function renderGigDetail(gig){
+  const icon  = CAT_ICONS[gig.category]  || '🌍';
+  const color = CAT_COLORS[gig.category] || '#1b4d7e';
+  const flag  = COUNTRY_FLAGS[gig.country] || '🌍';
+  document.title = gig.title + ' — RaahiBazar';
+
+  document.getElementById('gigDetailLayout').innerHTML = `
+    <!-- LEFT -->
+    <div class="gd-left">
+      <div style="margin-bottom:10px"><a href="index.html" style="color:var(--ink3);font-size:13px">Home</a> › <a href="gigs.html" style="color:var(--ink3);font-size:13px">Gigs</a> › <span style="font-size:13px;color:var(--peak)">${gig.title}</span></div>
+      <div class="gig-hero-img" style="background:linear-gradient(135deg,${color}dd,${color}77)">
+        <span>${icon}</span>
+        <div style="position:absolute;top:14px;left:14px;background:rgba(255,255,255,.92);padding:5px 12px;border-radius:8px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px">${flag} ${gig.country}</div>
+        ${gig.is_verified ? '<div style="position:absolute;top:14px;right:14px;background:rgba(46,110,69,.9);color:#fff;padding:5px 12px;border-radius:8px;font-size:12px;font-weight:600">✅ Verified</div>' : ''}
+        <button onclick="toggleSave('${gig.id}',this)" style="position:absolute;bottom:14px;right:14px;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.9);border:none;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;transition:all .2s">${isSaved(gig.id)?'❤️':'🤍'}</button>
+      </div>
+      <div class="gig-photos-row">
+        <div class="gig-photo-thumb">${icon}</div>
+        <div class="gig-photo-thumb">📸</div>
+        <div class="gig-photo-thumb">🏔️</div>
+        <div class="gig-photo-thumb">+ More</div>
+      </div>
+
+      <div class="section-divider"></div>
+
+      <div class="gd-cat">${gig.category?.toUpperCase()}</div>
+      <h1 class="gd-title" style="margin-top:10px">${gig.title}</h1>
+      <div class="gd-meta-row">
+        <div class="gd-location">📍 ${gig.city}, ${flag} ${gig.country}</div>
+        <div class="gd-rating-big">
+          <div class="gd-stars">${'★'.repeat(Math.floor(gig.rating||0))}${'☆'.repeat(5-Math.floor(gig.rating||0))}</div>
+          <div class="gd-rating-num">${gig.rating||0}</div>
+          <div class="gd-rating-count">(${(gig.review_count||0).toLocaleString()} reviews)</div>
+        </div>
+        ${gig.is_verified ? '<div class="gd-verified">✅ Verified Provider</div>' : ''}
+      </div>
+
+      <div class="section-divider"></div>
+      <div class="gd-section-title">📖 About this Service</div>
+      <div class="gd-desc">${gig.description || 'No description provided.'}</div>
+
+      <div class="gd-section-title">✅ What's Included</div>
+      <div class="includes-grid">
+        <div class="include-item"><span class="include-icon">✓</span>Professional service</div>
+        <div class="include-item"><span class="include-icon">✓</span>Direct communication</div>
+        <div class="include-item"><span class="include-icon">✓</span>Secure booking</div>
+        <div class="include-item"><span class="include-icon">✓</span>Buyer protection</div>
+      </div>
+
+      <div class="policy-chips">
+        <div class="policy-chip">🔄 Flexible cancellation</div>
+        <div class="policy-chip">💳 Secure payment</div>
+        <div class="policy-chip">📱 Instant confirmation</div>
+      </div>
+
+      <div class="section-divider"></div>
+      <div class="gd-section-title">🗺️ Location</div>
+      <div class="gd-map" id="detailMap"></div>
+      <div style="display:flex;gap:10px;margin-bottom:24px;flex-wrap:wrap">
+        <button class="directions-btn" onclick="getDirections(${JSON.stringify(GIG_COORDS[gig.city]||[30,65])})">🧭 Get Directions</button>
+        <button class="directions-btn" onclick="showToast('Location: ${gig.city}, ${gig.country}','info')">📋 Copy Address</button>
+      </div>
+
+      <div class="section-divider"></div>
+      <div class="gd-section-title">⭐ Customer Reviews <span id="reviews-count" style="font-size:14px;font-weight:400;color:var(--ink3)"></span></div>
+      <div class="reviews-list" id="reviewsList">
+        <div class="loading-spinner">Loading reviews...</div>
+      </div>
+    </div>
+
+    <!-- RIGHT — BOOKING CARD -->
+    <div class="gd-right">
+      <div class="booking-card">
+        <div class="bc-price">
+          <div class="bc-price-val" data-price="${gig.price}">${(function(){var s={USD:'$',PKR:'Rs ',AED:'AED ',SAR:'SAR ',TRY:'TL ',GBP:'£',EUR:'€',MYR:'RM '};return (s[gig.currency||'USD']||'$')+gig.price;})()}</div>
+          <div class="bc-price-unit">/ ${(gig.price_unit||'').replace('per ','')}</div>
+        </div>
+        ${gig.website_url ? `<a href="${gig.website_url}" target="_blank" class="bc-website">🔗 Visit Official Website<span style="margin-left:auto;font-size:10px">↗</span></a>` : ''}
+        <div class="bc-badge">✓ Price same as official website · Only 5% platform fee added</div>
+        <div class="form-group"><label class="form-label">Check In / Start Date</label><input type="date" class="form-input" id="detail-checkin"></div>
+        <div class="form-group"><label class="form-label">Duration (nights/days)</label><input type="number" class="form-input" id="detail-nights" value="1" min="1" oninput="updateDetailPrice(${gig.price})"></div>
+        <div class="form-group"><label class="form-label">Guests</label><select class="form-select"><option>1 guest</option><option>2 guests</option><option>3 guests</option><option>4+ guests</option></select></div>
+        <div class="booking-price-breakdown" id="detailPriceBreakdown" style="margin-bottom:14px">
+          <div class="bpb-row"><span>Service price (1 night)</span><span id="dp-base">${(function(){var s={USD:'$',PKR:'Rs ',AED:'AED ',SAR:'SAR ',TRY:'TL ',GBP:'£',EUR:'€',MYR:'RM '};var sym=s[gig.currency||'USD']||'$';return sym+gig.price;})()}</span></div>
+          <div class="bpb-row"><span>RaahiBazar fee 5%</span><span id="dp-fee">${convertPrice(gig.price * 0.05)}</span></div>
+          <div class="bpb-row"><span>Total</span><span id="dp-total">${convertPrice(gig.price * 1.05)}</span></div>
+        </div>
+        <button class="btn btn-peak btn-lg" style="width:100%;justify-content:center" onclick="openBookingModal(${JSON.stringify(gig).replace(/"/g,'&quot;')})">Book Now →</button>
+          <a href="chat.html?gig=${gig.id}" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px;margin-top:10px;background:rgba(27,77,126,.08);border:1.5px solid rgba(27,77,126,.2);color:#1b4d7e;border-radius:9px;font-size:14px;font-weight:500;text-decoration:none">
+            Chat with Provider
+          </a>
+        <div class="bc-share">
+          <button class="bc-share-btn" onclick="showToast('Link copied!','success')">🔗 Share</button>
+          <button class="bc-share-btn" onclick="toggleSave('${gig.id}',this)">${isSaved(gig.id)?'❤️ Saved':'🤍 Save'}</button>
+        </div>
+        <div style="text-align:center;font-size:12px;color:var(--ink3);margin-top:12px">You won't be charged yet · Free cancellation</div>
+      </div>
+
+      <!-- PROVIDER INFO -->
+      <div style="background:#fff;border:.5px solid var(--border);border-radius:var(--radius);padding:20px;margin-top:18px">
+        <div style="font-size:14px;font-weight:600;color:var(--ink);margin-bottom:14px">About the Provider</div>
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+          <div style="width:46px;height:46px;border-radius:50%;background:${color};display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">${icon}</div>
+          <div><div style="font-size:14px;font-weight:600;color:var(--ink)">${gig.title.split(' ')[0]} Provider</div><div style="font-size:12.5px;color:var(--ink3)">📍 ${gig.city}, ${gig.country}</div></div>
+        </div>
+        <div style="font-size:13px;color:var(--ink2);line-height:1.65;margin-bottom:14px">Verified RaahiBazar provider · ${gig.review_count||0} reviews · ⭐ ${gig.rating||0} rating</div>
+        <button class="btn btn-outline-peak" style="width:100%;justify-content:center" onclick="showToast('Chat feature coming soon! For now email support@RaahiBazar.com','info')">💬 Contact Provider</button>
+      </div>
+    </div>`;
+
+  // Init detail map
+  setTimeout(() => initDetailMap(gig), 300);
+}
+
+function initDetailMap(gig){
+  const coords = GIG_COORDS[gig.city] || [30, 65];
+  const map = L.map('detailMap').setView(coords, 13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution:'© OpenStreetMap', maxZoom:18 }).addTo(map);
+  const icon  = CAT_ICONS[gig.category]  || '🌍';
+  const color = CAT_COLORS[gig.category] || '#1b4d7e';
+  L.marker(coords, {
+    icon: L.divIcon({ html:`<div style="background:${color};color:#fff;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;border:2.5px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.3)">${icon}</div>`, className:'', iconSize:[38,38], iconAnchor:[19,19] })
+  }).addTo(map).bindPopup(`<strong>${gig.title}</strong><br>${gig.city}, ${gig.country}`).openPopup();
+}
+
+function getDirections(coords){
+  if(!coords){ showToast('Location not available', 'error'); return; }
+  const url = `https://www.google.com/maps/dir/?api=1&destination=${coords[0]},${coords[1]}`;
+  window.open(url, '_blank');
+}
+
+function updateDetailPrice(basePrice){
+  const nights = parseInt(document.getElementById('detail-nights')?.value||1);
+  const base   = basePrice * nights;
+  const fee    = base * 0.05;
+  document.getElementById('dp-base').textContent  = convertPrice(base);
+  document.getElementById('dp-fee').textContent   = convertPrice(fee);
+  document.getElementById('dp-total').textContent = convertPrice(base + fee);
+}
+
+function renderReviews(reviews, gig){
+  document.getElementById('reviews-count').textContent = `(${reviews.length} reviews)`;
+  const container = document.getElementById('reviewsList');
+  if(!reviews.length){
+    container.innerHTML = `<div style="text-align:center;padding:24px;color:var(--ink3)">No reviews yet. Be the first to review after booking!</div>`;
+    return;
+  }
+  container.innerHTML = reviews.map(r => {
+    const initials = (r.customer_id||'U').substring(0,2).toUpperCase();
+    return `
+    <div class="review-item">
+      <div class="review-header">
+        <div class="review-author">
+          <div class="review-avatar">${initials}</div>
+          <div><div class="review-name">RaahiBazar User</div><div class="review-date">${new Date(r.created_at||Date.now()).toLocaleDateString()}</div></div>
+        </div>
+        <div class="review-stars">${'★'.repeat(r.rating||5)}</div>
+      </div>
+      <div class="review-comment">${r.comment||'Great experience!'}</div>
+    </div>`;
+  }).join('');
+}
+
+window.addEventListener('DOMContentLoaded', () => { (function(){
+        var user = JSON.parse(localStorage.getItem('RaahiBazar_user')||'null');
+        if(!user) return;
+        var loginBtn = document.getElementById('loginNavBtn');
+        var userMenu = document.getElementById('userNavMenu');
+        var joinBtn  = document.querySelector('a[href="register.html"]');
+        if(loginBtn) loginBtn.style.display = 'none';
+        if(joinBtn)  joinBtn.style.display  = 'none';
+        if(userMenu){
+            userMenu.style.display = 'flex';
+            var avatar = document.getElementById('navAvatar');
+            if(avatar && user.name){
+                var init = user.name.split(' ').map(function(n){return n[0]||'';}).join('').toUpperCase().substring(0,2);
+                avatar.textContent = init;
+            }
+        }
+    })(); loadGigDetail(); });
+</script>
+
+<script>
+// Show chat button when logged in + show unread count
+(function(){
+    var user = JSON.parse(localStorage.getItem('RaahiBazar_user') || 'null');
+    if(!user) return;
+    var btn = document.getElementById('messagesNavBtn');
+    if(btn) btn.style.display = 'inline-flex';
+    // Check unread messages every 30 seconds
+    function checkUnread(){
+        fetch('http:///api/chat/unread/' + user.id)
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+            var badge = document.getElementById('unreadBadge');
+            if(!badge) return;
+            if(d.unread > 0){
+                badge.style.display = 'inline-flex';
+                badge.textContent   = d.unread > 9 ? '9+' : d.unread;
+            } else {
+                badge.style.display = 'none';
+            }
+        }).catch(function(){});
+    }
+    checkUnread();
+    setInterval(checkUnread, 30000);
+})();
+</script>
+<script>
+window.addEventListener('DOMContentLoaded',function(){
+    var el=document.getElementById('navCurrencySelector');
+    if(el&&typeof buildCurrencySelector==='function') el.innerHTML=buildCurrencySelector();
+});
+</script>
+</body>
+</html>

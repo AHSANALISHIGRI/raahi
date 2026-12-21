@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="js/auth-session.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Verify Email — RaahiBazar</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    body{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f9f5ef;padding:24px}
+    .card{max-width:520px;width:100%;background:#fff;border-radius:14px;padding:40px 32px;text-align:center;border:.5px solid rgba(15,13,11,.08)}
+    .icon{font-size:64px;margin-bottom:12px}
+    h1{font-family:'Cormorant Garamond',serif;font-size:30px;margin-bottom:8px;color:#0f0d0b}
+    p{color:#6b5f55;font-size:15px;line-height:1.6}
+    .btn{display:inline-block;margin-top:18px;padding:12px 22px;background:#1b4d7e;color:#fff;text-decoration:none;border-radius:9px;font-weight:600}
+    .err{color:#a03c32}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon" id="icon">⏳</div>
+    <h1 id="title">Verifying…</h1>
+    <p id="msg">Please wait.</p>
+    <a class="btn" id="btn" href="login.html" style="display:none">Continue</a>
+  </div>
+
+  <script>
+    var BACKEND = (typeof window.BACKEND==='string'?window.BACKEND:((location.protocol==='file:'||/^550\d$/.test(location.port))?'http://localhost:5000':''));
+    var params = new URLSearchParams(window.location.search);
+    var token = params.get('token');
+    var userId = params.get('user_id');
+
+    async function run(){
+      if(!token || !userId){
+        document.getElementById('icon').textContent = '⚠️';
+        document.getElementById('title').textContent = 'Invalid link';
+        document.getElementById('msg').innerHTML = '<span class="err">Missing token or user id.</span>';
+        document.getElementById('btn').style.display = 'inline-block';
+        return;
+      }
+      try{
+        var res = await fetch(BACKEND + '/api/trust/email/link/confirm', {
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ token: token, user_id: userId })
+        });
+        var data = await res.json();
+        if(data.success){
+          document.getElementById('icon').textContent = '✅';
+          document.getElementById('title').textContent = 'Email verified';
+          document.getElementById('msg').textContent = data.message || 'Your email is verified. You can now book and pay.';
+          document.getElementById('btn').style.display = 'inline-block';
+          document.getElementById('btn').href = 'login.html';
+          document.getElementById('btn').textContent = 'Login';
+        } else {
+          document.getElementById('icon').textContent = '⚠️';
+          document.getElementById('title').textContent = 'Could not verify';
+          document.getElementById('msg').innerHTML = '<span class="err">' + (data.error || 'Verification failed') + '</span>';
+          document.getElementById('btn').style.display = 'inline-block';
+        }
+      } catch(e){
+        document.getElementById('icon').textContent = '⚠️';
+        document.getElementById('title').textContent = 'Server not reachable';
+        document.getElementById('msg').innerHTML = '<span class="err">Start Flask on port 5000 and try again.</span>';
+        document.getElementById('btn').style.display = 'inline-block';
+      }
+    }
+    run();
+  </script>
+<script src="js/site-navigation.js"></script>
+</body>
+</html>
+

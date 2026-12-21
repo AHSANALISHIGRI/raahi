@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="js/auth-session.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Bookings — RaahiBazar</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌍</text></svg>">
+<style>
+.page-wrap{min-height:100vh;background:#f9f5ef;padding-top:66px}
+.page-inner{max-width:980px;margin:0 auto;padding:36px 48px 80px}
+
+/* PAGE HEADER */
+.page-top{margin-bottom:28px}
+.page-top h1{font-family:'Cormorant Garamond',serif;font-size:36px;font-weight:700;color:#0f0d0b;letter-spacing:-.5px;margin-bottom:4px}
+.page-top p{font-size:15px;color:#6b5f55;font-weight:300}
+
+/* TABS */
+.booking-tabs{display:flex;gap:0;border-bottom:.5px solid rgba(15,13,11,.1);margin-bottom:24px}
+.btab{padding:12px 20px;font-size:14px;color:#6b5f55;cursor:pointer;border-bottom:2.5px solid transparent;transition:all .2s;font-family:'Outfit',sans-serif;background:none;border-top:none;border-left:none;border-right:none;font-weight:400}
+.btab.active{color:#1b4d7e;border-bottom-color:#1b4d7e;font-weight:500}
+.btab:hover{color:#1b4d7e}
+
+/* BOOKING CARDS */
+.bookings-list{display:flex;flex-direction:column;gap:16px}
+.booking-card{background:#fff;border:.5px solid rgba(15,13,11,.08);border-radius:14px;overflow:hidden;transition:all .2s}
+.booking-card:hover{box-shadow:0 4px 24px rgba(15,13,11,.08)}
+.bc-top{padding:20px 24px;display:flex;align-items:center;gap:16px;border-bottom:.5px solid rgba(15,13,11,.06)}
+.bc-icon{width:54px;height:54px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:#fff;flex-shrink:0}
+.bc-info{flex:1;min-width:0}
+.bc-title{font-size:16px;font-weight:600;color:#0f0d0b;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bc-meta{font-size:13px;color:#6b5f55;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.bc-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0}
+.bc-price{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:700;color:#0f0d0b}
+.bc-price-unit{font-size:12px;color:#6b5f55;font-family:'Outfit',sans-serif}
+
+/* STATUS BADGES */
+.status-badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:4px 11px;border-radius:20px;font-weight:500}
+.sb-pending{background:rgba(200,136,42,.1);color:#c8882a;border:.5px solid rgba(200,136,42,.2)}
+.sb-confirmed{background:rgba(46,110,69,.1);color:#2e6e45;border:.5px solid rgba(46,110,69,.2)}
+.sb-in_progress{background:rgba(27,77,126,.12);color:#1b4d7e;border:.5px solid rgba(27,77,126,.25)}
+.sb-awaiting_confirmation{background:rgba(200,136,42,.14);color:#9c6514;border:.5px solid rgba(200,136,42,.3)}
+.sb-disputed{background:rgba(160,60,50,.12);color:#a03c32;border:.5px solid rgba(160,60,50,.25)}
+.sb-completed{background:rgba(46,110,69,.12);color:#2e6e45;border:.5px solid rgba(46,110,69,.25)}
+.sb-cancelled{background:rgba(160,60,50,.1);color:#a03c32;border:.5px solid rgba(160,60,50,.2)}
+.pay-badge{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;padding:3px 9px;border-radius:20px;font-weight:500}
+.pb-unpaid{background:rgba(200,136,42,.08);color:#c8882a}
+.pb-held{background:rgba(27,77,126,.09);color:#1b4d7e}
+.pb-paid{background:rgba(46,110,69,.08);color:#2e6e45}
+.pb-refunded{background:rgba(27,77,126,.08);color:#1b4d7e}
+
+/* ESCROW & SERVICE TIMER BANNER */
+.svc-banner{margin:0 24px 16px;padding:14px 18px;border-radius:11px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.svc-banner-code{background:rgba(46,110,69,.07);border:1px solid rgba(46,110,69,.22)}
+.svc-banner-live{background:rgba(27,77,126,.07);border:1px solid rgba(27,77,126,.22)}
+.svc-banner-review{background:rgba(200,136,42,.09);border:1px solid rgba(200,136,42,.28)}
+.svc-banner-dispute{background:rgba(160,60,50,.07);border:1px solid rgba(160,60,50,.22)}
+.start-code-digits{font-family:monospace;font-size:24px;font-weight:700;letter-spacing:6px;color:#1b4d7e;background:#fff;padding:6px 14px;border-radius:8px;border:1px solid rgba(27,77,126,.2);display:inline-block}
+.timer-digits{font-family:monospace;font-size:20px;font-weight:700;color:#1b4d7e}
+.dur-pills{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.dur-pill{padding:10px 8px;border:1.5px solid rgba(15,13,11,.13);border-radius:9px;background:#fff;cursor:pointer;font-family:'Outfit',sans-serif;font-size:13.5px;font-weight:500;color:#2e2720;transition:all .15s}
+.dur-pill.active{background:#1b4d7e;color:#fff;border-color:#1b4d7e}
+
+/* BOOKING DETAILS */
+.bc-body{padding:18px 24px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.bc-detail{display:flex;flex-direction:column;gap:3px}
+.bc-detail-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;color:#6b5f55}
+.bc-detail-value{font-size:13.5px;font-weight:500;color:#0f0d0b}
+
+/* BOOKING ACTIONS */
+.bc-footer{padding:14px 24px;background:#f9f5ef;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.bc-ref{font-family:monospace;font-size:12.5px;color:#6b5f55;background:rgba(15,13,11,.05);padding:5px 10px;border-radius:6px}
+.bc-actions{display:flex;gap:8px;flex-wrap:wrap}
+.bc-btn{padding:8px 16px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;font-family:'Outfit',sans-serif;transition:all .2s;border:none}
+.bc-btn-outline{background:transparent;border:1.5px solid rgba(15,13,11,.15);color:#2e2720}
+.bc-btn-outline:hover{background:rgba(15,13,11,.05)}
+.bc-btn-danger{background:rgba(160,60,50,.08);color:#a03c32;border:1.5px solid rgba(160,60,50,.15)}
+.bc-btn-danger:hover{background:rgba(160,60,50,.15)}
+.bc-btn-primary{background:#1b4d7e;color:#fff}
+.bc-btn-pay{background:#2e6e45;color:#fff;border:none}
+.bc-btn-primary:hover{background:#133d66}
+.bc-btn-gold{background:rgba(200,136,42,.1);color:#c8882a;border:1.5px solid rgba(200,136,42,.2)}
+.bc-btn-gold:hover{background:rgba(200,136,42,.2)}
+
+/* EMPTY STATE */
+.empty-state{text-align:center;padding:80px 32px}
+.empty-icon{font-size:72px;margin-bottom:20px}
+.empty-title{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:700;color:#0f0d0b;margin-bottom:8px}
+.empty-sub{font-size:15px;color:#6b5f55;margin-bottom:28px;font-weight:300;max-width:380px;margin-left:auto;margin-right:auto}
+
+/* LOADING */
+.loading-state{text-align:center;padding:60px;color:#6b5f55;font-size:14px}
+
+/* LOGIN PROMPT */
+.login-prompt-card{background:#fff;border:.5px solid rgba(27,77,126,.2);border-radius:14px;padding:48px;text-align:center}
+.login-prompt-card h2{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:700;color:#0f0d0b;margin-bottom:8px}
+.login-prompt-card p{font-size:15px;color:#6b5f55;margin-bottom:24px}
+
+/* REVIEW MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(15,13,11,.5);z-index:2000;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px)}
+.modal-overlay.open{display:flex;animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal-box{background:#fff;border-radius:14px;max-width:480px;width:100%;animation:slideUp .3s ease}
+@keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.modal-head{padding:22px 26px;border-bottom:.5px solid rgba(15,13,11,.08);display:flex;align-items:center;justify-content:space-between}
+.modal-head h3{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:700;color:#0f0d0b}
+.modal-close{width:32px;height:32px;border-radius:50%;border:.5px solid rgba(15,13,11,.12);background:transparent;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;color:#6b5f55}
+.modal-body{padding:26px}
+.star-rating{display:flex;gap:8px;margin-bottom:20px;justify-content:center}
+.star-btn{font-size:36px;cursor:pointer;transition:transform .15s;background:none;border:none;color:#ddd;line-height:1}
+.star-btn.active,.star-btn:hover{color:#c8882a;transform:scale(1.15)}
+.review-textarea{width:100%;padding:12px 15px;border:1.5px solid rgba(15,13,11,.13);border-radius:9px;font-size:14px;font-family:'Outfit',sans-serif;resize:vertical;min-height:100px;outline:none;transition:border-color .2s}
+.review-textarea:focus{border-color:#1b4d7e}
+.modal-footer{padding:16px 26px;border-top:.5px solid rgba(15,13,11,.08);display:flex;gap:10px;justify-content:flex-end}
+.btn-submit{padding:11px 24px;background:#1b4d7e;color:#fff;border:none;border-radius:9px;font-size:14px;font-weight:500;cursor:pointer;font-family:'Outfit',sans-serif;transition:all .2s}
+.btn-submit:hover{background:#133d66}
+.btn-cancel-modal{padding:11px 18px;background:transparent;border:1.5px solid rgba(15,13,11,.14);color:#2e2720;border-radius:9px;font-size:14px;cursor:pointer;font-family:'Outfit',sans-serif}
+
+/* CANCEL CONFIRM */
+.cancel-confirm{background:rgba(160,60,50,.05);border:.5px solid rgba(160,60,50,.2);border-radius:10px;padding:16px;margin-bottom:16px;font-size:13.5px;color:#a03c32}
+
+/* SUMMARY STATS */
+.booking-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:28px}
+.bstat{background:#fff;border:.5px solid rgba(15,13,11,.08);border-radius:12px;padding:18px;text-align:center}
+.bstat-val{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:700;color:#0f0d0b;line-height:1;margin-bottom:4px}
+.bstat-label{font-size:12px;color:#6b5f55;text-transform:uppercase;letter-spacing:.6px}
+
+@media(max-width:768px){
+    .page-inner{padding:24px 16px 60px}
+    .bc-body{grid-template-columns:repeat(2,1fr)}
+    .booking-stats{grid-template-columns:repeat(2,1fr)}
+    .bc-top{flex-wrap:wrap}
+    .bc-right{flex-direction:row;align-items:center}
+}
+</style>
+<meta name="description" content="Track and manage all your travel bookings on RaahiBazar. View upcoming trips, past bookings, and booking status.">
+</head>
+<body>
+
+<!-- NAV -->
+<nav style="position:fixed;top:0;left:0;right:0;z-index:1000;height:66px;display:flex;align-items:center;justify-content:space-between;padding:0 48px;background:rgba(249,245,239,.95);backdrop-filter:blur(18px);border-bottom:.5px solid rgba(15,13,11,.08)">
+    <a href="index.html" style="font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:700;color:#1b4d7e;text-decoration:none">RaahiBazar</a>
+    <div style="display:flex;align-items:center;gap:10px">
+        <a href="gigs.html" style="padding:8px 16px;border:1px solid rgba(15,13,11,.14);color:#2e2720;border-radius:8px;font-size:13px;text-decoration:none">Browse Gigs</a>
+        <a href="dashboard.html" style="padding:8px 16px;background:#1b4d7e;color:#fff;border-radius:8px;font-size:13px;text-decoration:none">My Profile</a>
+    </div>
+</nav>
+
+<div class="page-wrap">
+<div class="page-inner">
+
+    <div class="page-top">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+            <a href="index.html" style="font-size:13px;color:#6b5f55;text-decoration:none">Home</a>
+            <span style="color:#6b5f55">›</span>
+            <span style="font-size:13px;color:#1b4d7e">My Profile</span>
+        </div>
+        <h1>My Profile</h1>
+        <p>Track and manage all your service reservations</p>
+    </div>
+
+    <!-- NOT LOGGED IN -->
+    <div class="login-prompt-card" id="loginPrompt" style="display:none">
+        <div style="font-size:64px;margin-bottom:16px">🔐</div>
+        <h2>Please log in first</h2>
+        <p>You need a RaahiBazar account to view your bookings</p>
+        <a href="login.html" style="display:inline-block;padding:12px 28px;background:#1b4d7e;color:#fff;border-radius:9px;font-size:14px;font-weight:500;text-decoration:none;margin-right:10px">Log In</a>
+        <a href="register.html" style="display:inline-block;padding:12px 22px;border:1.5px solid rgba(15,13,11,.14);color:#2e2720;border-radius:9px;font-size:14px;text-decoration:none">Register Free</a>
+    </div>
+
+    <!-- LOGGED IN CONTENT -->
+    <div id="mainContent" style="display:none">
+
+        <!-- STATS -->
+        <div class="booking-stats" id="bookingStats">
+            <div class="bstat"><div class="bstat-val" id="stat-total">0</div><div class="bstat-label">Total Bookings</div></div>
+            <div class="bstat"><div class="bstat-val" id="stat-confirmed" style="color:#2e6e45">0</div><div class="bstat-label">Confirmed</div></div>
+            <div class="bstat"><div class="bstat-val" id="stat-pending" style="color:#c8882a">0</div><div class="bstat-label">Pending</div></div>
+            <div class="bstat"><div class="bstat-val" id="stat-spent">Rs 0</div><div class="bstat-label">Total Spent</div></div>
+        </div>
+
+        <!-- TABS -->
+        <div class="booking-tabs" style="overflow-x:auto;white-space:nowrap">
+            <button class="btab active" onclick="filterTab('all',this)">All Bookings</button>
+            <button class="btab" onclick="filterTab('pending',this)">Pending</button>
+            <button class="btab" onclick="filterTab('confirmed',this)">Confirmed</button>
+            <button class="btab" onclick="filterTab('in_progress',this)">In Progress</button>
+            <button class="btab" onclick="filterTab('awaiting_confirmation',this)">Confirm / 48h</button>
+            <button class="btab" onclick="filterTab('completed',this)">Completed</button>
+            <button class="btab" onclick="filterTab('disputed',this)">Disputed</button>
+            <button class="btab" onclick="filterTab('cancelled',this)">Cancelled</button>
+        </div>
+
+        <!-- BOOKINGS LIST -->
+        <div id="bookingsList">
+            <div class="loading-state">Loading your bookings...</div>
+        </div>
+
+    </div>
+</div>
+</div>
+
+<!-- REVIEW MODAL -->
+<div class="modal-overlay" id="reviewModal">
+    <div class="modal-box">
+        <div class="modal-head">
+            <h3>Leave a Review</h3>
+            <button class="modal-close" onclick="closeReviewModal()">x</button>
+        </div>
+        <div class="modal-body">
+            <p style="font-size:13.5px;color:#6b5f55;margin-bottom:16px">How was your experience? Your review helps other travelers.</p>
+            <div style="text-align:center;margin-bottom:6px;font-size:13px;color:#6b5f55" id="starLabel">Select a rating</div>
+            <div class="star-rating" id="starRating">
+                <button class="star-btn" onclick="setRating(1)">&#9733;</button>
+                <button class="star-btn" onclick="setRating(2)">&#9733;</button>
+                <button class="star-btn" onclick="setRating(3)">&#9733;</button>
+                <button class="star-btn" onclick="setRating(4)">&#9733;</button>
+                <button class="star-btn" onclick="setRating(5)">&#9733;</button>
+            </div>
+            <textarea class="review-textarea" id="reviewComment" placeholder="Tell us about your experience..."></textarea>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-cancel-modal" onclick="closeReviewModal()">Cancel</button>
+            <button class="btn-submit" onclick="submitReview()">Submit Review</button>
+        </div>
+    </div>
+</div>
+
+<!-- CANCEL MODAL -->
+<div class="modal-overlay" id="cancelModal">
+    <div class="modal-box">
+        <div class="modal-head">
+            <h3>Cancel Booking</h3>
+            <button class="modal-close" onclick="closeCancelModal()">x</button>
+        </div>
+        <div class="modal-body">
+            <div class="cancel-confirm">
+                Are you sure you want to cancel this booking? This action cannot be undone.
+            </div>
+            <div id="cancelRefundText" style="font-size:13px;color:#6b5f55;margin-bottom:14px;line-height:1.5"></div>
+            <div class="form-group">
+                <label style="display:block;font-size:13px;font-weight:500;color:#2e2720;margin-bottom:7px">Reason for cancellation</label>
+                <select id="cancelReason" style="width:100%;padding:11px 15px;border:1.5px solid rgba(15,13,11,.13);border-radius:9px;font-size:14px;font-family:'Outfit',sans-serif;outline:none;background:#fff;color:#0f0d0b">
+                    <option value="Changed my plans">Changed my plans</option>
+                    <option value="Found better option">Found a better option</option>
+                    <option value="Provider not responding">Provider not responding</option>
+                    <option value="Emergency">Emergency</option>
+                    <option value="Other">Other reason</option>
+                </select>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-cancel-modal" onclick="closeCancelModal()">Keep Booking</button>
+            <button class="btn-submit" style="background:#a03c32" onclick="confirmCancel()">Yes, Cancel</button>
+        </div>
+    </div>
+</div>
+
+<!-- GET START CODE MODAL -->
+<div class="modal-overlay" id="startCodeModal">
+    <div class="modal-box">
+        <div class="modal-head">
+            <h3>Get Service Start Code</h3>
+            <button class="modal-close" onclick="closeStartCodeModal()">x</button>
+        </div>
+        <div class="modal-body">
+            <p style="font-size:13.5px;color:#6b5f55;margin-bottom:14px;line-height:1.5">
+                Choose how long this service will run. When your provider arrives, read the 6-digit code out in person to start the timer.
+            </p>
+            <div style="font-size:12.5px;font-weight:600;color:#2e2720;margin-bottom:8px">Select Duration</div>
+            <div class="dur-pills" id="durPills">
+                <button type="button" class="dur-pill" onclick="selectDuration(60, this)">1 Hour</button>
+                <button type="button" class="dur-pill" onclick="selectDuration(120, this)">2 Hours</button>
+                <button type="button" class="dur-pill active" onclick="selectDuration(180, this)">3 Hours</button>
+                <button type="button" class="dur-pill" onclick="selectDuration(240, this)">4 Hours</button>
+                <button type="button" class="dur-pill" onclick="selectDuration(360, this)">6 Hours</button>
+                <button type="button" class="dur-pill" onclick="selectDuration(480, this)">8 Hours</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
+                <label for="customDurationHours" style="font-size:13px;color:#6b5f55;white-space:nowrap">Or custom hours:</label>
+                <input id="customDurationHours" type="number" min="0.25" max="168" step="0.5" value="3" oninput="onCustomDurationInput(this.value)" style="width:100%;padding:9px 12px;border:1.5px solid rgba(15,13,11,.13);border-radius:8px;font-size:14px;font-family:'Outfit',sans-serif;outline:none">
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-cancel-modal" onclick="closeStartCodeModal()">Cancel</button>
+            <button class="btn-submit" id="genStartCodeBtn" onclick="submitStartCode()">Generate 6-Digit Code</button>
+        </div>
+    </div>
+</div>
+
+<script>
+var BACKEND    = ((location.protocol==='file:'||/^550\d$/.test(location.port))?'http://localhost:5000':'');
+var currentUser = JSON.parse(localStorage.getItem('raahibazar_user') || 'null');
+var allBookings = [];
+var currentTab  = 'all';
+var reviewBookingId = null;
+var reviewGigId     = null;
+var cancelBookingId = null;
+var startCodeBookingId = null;
+var selectedDurationMinutes = 180;
+var countdownTimerId = null;
+var countdownSyncPending = false;
+var selectedRating  = 0;
+
+var CAT_COLORS = {hotel:'#1b4d7e',guide:'#c8882a',transport:'#2e6e45',homestay:'#a03c32',worker:'#be8c14',food:'#6040a0',other:'#888'};
+var CAT_LABELS = {hotel:'Hotel',guide:'Guide',transport:'Transport',homestay:'HomeStay',worker:'Worker',food:'Food',other:'Other'};
+
+// ===== INIT =====
+window.addEventListener('DOMContentLoaded', function(){
+    if(!currentUser){
+        document.getElementById('loginPrompt').style.display  = 'block';
+        document.getElementById('mainContent').style.display  = 'none';
+    } else {
+        document.getElementById('loginPrompt').style.display  = 'none';
+        document.getElementById('mainContent').style.display  = 'block';
+        loadBookings();
+    checkUserTrust();
+    }
+});
+
+// ===== LOAD BOOKINGS =====
+async function loadBookings(){
+    var list = document.getElementById('bookingsList');
+    if(!allBookings.length){
+        list.innerHTML = '<div class="loading-state">Loading your bookings...</div>';
+    }
+    try {
+        var res  = await fetch(BACKEND + '/api/bookings/customer/' + currentUser.id);
+        var data = await res.json();
+        allBookings = data.bookings || [];
+        updateStats();
+        var filtered = getFilteredBookings(currentTab);
+        renderBookings(filtered);
+        startCountdownTicker();
+    } catch(e){
+        list.innerHTML = '<div class="loading-state">Cannot connect to server. Make sure Flask is running.</div>';
+    }
+}
+
+function formatDurationMinutes(mins){
+    mins = parseInt(mins, 10) || 0;
+    if(mins <= 0) return 'N/A';
+    var h = Math.floor(mins / 60), m = mins % 60;
+    if(h && m) return h + 'h ' + m + 'm';
+    if(h) return h + ' hour' + (h > 1 ? 's' : '');
+    return m + ' min';
+}
+
+function formatCountdownMs(ms){
+    if(ms <= 0) return '00:00:00';
+    var totalSec = Math.floor(ms / 1000);
+    var d = Math.floor(totalSec / 86400);
+    var h = Math.floor((totalSec % 86400) / 3600);
+    var m = Math.floor((totalSec % 3600) / 60);
+    var s = totalSec % 60;
+    var pad = function(n){ return n < 10 ? '0' + n : '' + n; };
+    if(d > 0) return (d * 24 + h) + 'h ' + pad(m) + 'm ' + pad(s) + 's';
+    return pad(h) + ':' + pad(m) + ':' + pad(s);
+}
+
+function startCountdownTicker(){
+    if(countdownTimerId) clearInterval(countdownTimerId);
+    function tick(){
+        var els = document.querySelectorAll('[data-countdown-end]');
+        if(!els.length) return;
+        var now = Date.now();
+        var needSync = false;
+        els.forEach(function(el){
+            var endIso = el.getAttribute('data-countdown-end');
+            var endMs = new Date(endIso).getTime();
+            if(isNaN(endMs)) return;
+            var diff = endMs - now;
+            if(diff <= 0){
+                el.textContent = '00:00:00';
+                needSync = true;
+            } else {
+                el.textContent = formatCountdownMs(diff);
+            }
+        });
+        if(needSync && !countdownSyncPending){
+            countdownSyncPending = true;
+            setTimeout(function(){
+                countdownSyncPending = false;
+                loadBookings();
+            }, 1200);
+        }
+    }
+    tick();
+    countdownTimerId = setInterval(tick, 1000);
+}
+
+function getFilteredBookings(status){
+    if(status === 'all') return allBookings;
+    if(status === 'confirmed') return allBookings.filter(function(b){ return b.status === 'confirmed' || b.status === 'rescheduled'; });
+    if(status === 'pending') return allBookings.filter(function(b){ return b.status === 'pending' || b.status === 'pending_approval' || b.status === 'pending_payment'; });
+    return allBookings.filter(function(b){ return b.status === status; });
+}
+
+// ===== UPDATE STATS =====
+function updateStats(){
+    var confirmed = allBookings.filter(function(b){ return b.status === 'confirmed' || b.status === 'rescheduled'; }).length;
+    var pending   = allBookings.filter(function(b){ return b.status === 'pending' || b.status === 'pending_approval' || b.status === 'pending_payment'; }).length;
+    var spent     = allBookings.reduce(function(s,b){ return s + (parseFloat(b.total_price)||0); }, 0);
+    document.getElementById('stat-total').textContent     = allBookings.length;
+    document.getElementById('stat-confirmed').textContent = confirmed;
+    document.getElementById('stat-pending').textContent   = pending;
+    document.getElementById('stat-spent').textContent     = 'Rs ' + spent.toFixed(0);
+}
+
+// ===== FILTER TAB =====
+function filterTab(status, btn){
+    currentTab = status;
+    document.querySelectorAll('.btab').forEach(function(t){ t.classList.remove('active'); });
+    btn.classList.add('active');
+    renderBookings(getFilteredBookings(status));
+}
+
+// ===== RENDER BOOKINGS =====
+function renderBookings(bookings){
+    var list = document.getElementById('bookingsList');
+    if(!bookings.length){
+        var msgs = {
+            all:                   'You have not made any bookings yet.',
+            pending:               'No pending bookings.',
+            confirmed:             'No confirmed bookings.',
+            in_progress:           'No services currently in progress.',
+            awaiting_confirmation: 'No bookings waiting for confirmation.',
+            completed:             'No completed bookings.',
+            disputed:              'No disputed bookings.',
+            cancelled:             'No cancelled bookings.'
+        };
+        list.innerHTML = '<div class="empty-state">'
+            + '<div class="empty-icon">📋</div>'
+            + '<div class="empty-title">No bookings found</div>'
+            + '<div class="empty-sub">' + (msgs[currentTab]||'No bookings found.') + '</div>'
+            + '<a href="gigs.html" style="display:inline-block;padding:12px 28px;background:#1b4d7e;color:#fff;border-radius:9px;font-size:14px;font-weight:500;text-decoration:none">Browse Gigs</a>'
+            + '</div>';
+        return;
+    }
+    list.innerHTML = '<div class="bookings-list">' + bookings.map(function(b){ return renderBookingCard(b); }).join('') + '</div>';
+}
+
+// ===== RENDER SINGLE BOOKING CARD =====
+function renderBookingCard(b){
+    var ref     = 'RHK-' + (b.id||'').substring(0,8).toUpperCase();
+    var cl      = CAT_COLORS[b.category] || '#1b4d7e';
+    var lb      = CAT_LABELS[b.category] || 'Service';
+    var sClass  = {
+        pending:'sb-pending',
+        pending_approval:'sb-pending',
+        pending_payment:'sb-pending',
+        confirmed:'sb-confirmed',
+        rescheduled:'sb-confirmed',
+        in_progress:'sb-in_progress',
+        awaiting_confirmation:'sb-awaiting_confirmation',
+        disputed:'sb-disputed',
+        completed:'sb-completed',
+        cancelled:'sb-cancelled'
+    }[b.status] || 'sb-pending';
+    var sLabel  = {
+        pending_approval:'Awaiting Approval',
+        pending_payment:'Awaiting Payment',
+        confirmed:'Confirmed (Escrow Held)',
+        rescheduled:'Rescheduled (Escrow Held)',
+        in_progress:'Service In Progress',
+        awaiting_confirmation:'Ended — Confirm (48h)',
+        disputed:'Disputed (Escrow Locked)',
+        completed:'Completed & Paid Out',
+        cancelled: b.no_show_marked ? 'Cancelled (No-Show)' : 'Cancelled'
+    }[b.status] || b.status;
+    var pClass  = {
+        unpaid:'pb-unpaid',
+        pending:'pb-unpaid',
+        held_in_escrow:'pb-held',
+        paid:'pb-paid',
+        released:'pb-paid',
+        refunded:'pb-refunded'
+    }[b.payment_status] || 'pb-unpaid';
+    var date    = (b.created_at||'').substring(0,10);
+    var checkin = b.check_in  || 'N/A';
+    var checkout= b.check_out || 'N/A';
+    var discountInfo = b.discount_requested_price == null ? ''
+        : b.discount_status === 'accepted'
+            ? 'Offer accepted: Rs ' + b.discount_requested_price
+            : b.discount_status === 'declined'
+                ? 'Offer declined; listed price applies'
+                : 'Your offer: Rs ' + b.discount_requested_price + ' · awaiting provider';
+    var isPaidEscrow = (b.payment_status === 'held_in_escrow' || b.payment_status === 'paid');
+    var canStartWithOtp = (b.status === 'confirmed' || b.status === 'rescheduled') && isPaidEscrow;
+
+    // Service lifecycle banner (Start OTP / Live Timer / 48h Review Window / Dispute)
+    var svcBanner = '';
+    if(canStartWithOtp){
+        if(b.start_code){
+            svcBanner = '<div class="svc-banner svc-banner-code">'
+                + '<div>'
+                + '<div style="font-size:13px;font-weight:600;color:#2e6e45;margin-bottom:3px">🔑 Your Service Start OTP (' + formatDurationMinutes(b.service_duration_minutes || 180) + ')</div>'
+                + '<div style="font-size:12.5px;color:#4a4138">Read this 6-digit OTP out in person when you meet your provider to start the service. If you do not appear on time, cancellation or reschedule rules apply.</div>'
+                + '</div>'
+                + '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">'
+                + '<span class="start-code-digits">' + b.start_code + '</span>'
+                + '<button class="bc-btn bc-btn-outline" onclick="openStartCodeModal(\'' + b.id + '\',' + (b.service_duration_minutes||180) + ')">Set Duration / New OTP</button>'
+                + '</div>'
+                + '</div>';
+        } else {
+            svcBanner = '<div class="svc-banner svc-banner-code">'
+                + '<div>'
+                + '<div style="font-size:13px;font-weight:600;color:#2e6e45;margin-bottom:2px">🔒 Payment Held in Escrow</div>'
+                + '<div style="font-size:12.5px;color:#4a4138">Tap <strong>Get Start OTP</strong> and choose your service duration to generate your 6-digit OTP.</div>'
+                + '</div>'
+                + '<button class="bc-btn bc-btn-pay" onclick="openStartCodeModal(\'' + b.id + '\',180)">🔑 Get Start OTP</button>'
+                + '</div>';
+        }
+    } else if(b.status === 'in_progress'){
+        svcBanner = '<div class="svc-banner svc-banner-live">'
+            + '<div>'
+            + '<div style="font-size:13px;font-weight:600;color:#1b4d7e;margin-bottom:2px">⏱️ Service Started — Timer Running (' + formatDurationMinutes(b.service_duration_minutes || 180) + ')</div>'
+            + '<div style="font-size:12.5px;color:#4a4138">Service will end automatically when time runs out, starting your 48-hour confirmation window.</div>'
+            + '</div>'
+            + '<div class="timer-digits" data-countdown-end="' + (b.service_ends_at||'') + '">--:--:--</div>'
+            + '</div>';
+    } else if(b.status === 'awaiting_confirmation'){
+        svcBanner = '<div class="svc-banner svc-banner-review">'
+            + '<div>'
+            + '<div style="font-size:13px;font-weight:600;color:#9c6514;margin-bottom:2px">⏳ Service Ended — 48-Hour Confirmation Window</div>'
+            + '<div style="font-size:12.5px;color:#4a4138">Confirm to pay out now, report a problem to lock escrow, or do nothing and payment auto-releases when the timer hits zero.</div>'
+            + '</div>'
+            + '<div style="text-align:right">'
+            + '<div style="font-size:11px;color:#6b5f55;text-transform:uppercase;letter-spacing:.5px">Auto-payout in</div>'
+            + '<div class="timer-digits" style="color:#9c6514" data-countdown-end="' + (b.auto_release_at||'') + '">--:--:--</div>'
+            + '</div>'
+            + '</div>';
+    } else if(b.status === 'disputed'){
+        svcBanner = '<div class="svc-banner svc-banner-dispute">'
+            + '<div style="font-size:13px;color:#a03c32">⚠️ <strong>Problem Reported:</strong> Escrow funds are frozen while support reviews your dispute.</div>'
+            + '</div>';
+    }
+
+    // Action buttons based on status
+    var actions = '';
+    var needsPay = (b.status === 'pending_payment' || b.payment_status === 'pending' || b.payment_status === 'unpaid')
+        && b.payment_status !== 'held_in_escrow' && b.status !== 'cancelled';
+    if(needsPay){
+        actions += '<button class="bc-btn bc-btn-pay" onclick="continuePayment(\'' + b.id + '\')">Continue Payment</button>';
+    }
+    if(['pending_payment','pending','confirmed','rescheduled'].indexOf(b.status) >= 0){
+        var cancelDate = b.booking_date || b.check_in || '';
+        actions += '<button class="bc-btn bc-btn-danger" onclick="openCancelModal(\'' + b.id + '\',\'' + cancelDate + '\',' + (b.total_price||0) + ')">Cancel Booking</button>';
+        actions += '<button class="bc-btn bc-btn-outline" onclick="rescheduleBooking(\'' + b.id + '\')" style="border-color:#1b4d7e;color:#1b4d7e">Reschedule</button>';
+    }
+    if(canStartWithOtp){
+        actions += '<button class="bc-btn bc-btn-pay" onclick="openStartCodeModal(\'' + b.id + '\',' + (b.service_duration_minutes||180) + ')">' + (b.start_code ? '🔑 Set Duration / OTP' : '🔑 Get Start OTP') + '</button>';
+    }
+    if(b.status === 'awaiting_confirmation' || b.status === 'in_progress'){
+        actions += '<button class="bc-btn" style="background:#2e6e45;color:#fff" onclick="confirmServiceReceived(\'' + b.id + '\')">✓ Confirm & Pay Out</button>';
+        actions += '<button class="bc-btn" style="background:#fff;border:1px solid #a03c32;color:#a03c32" onclick="reportProviderIssue(\'' + b.id + '\')">Report a Problem</button>';
+    } else if(b.status === 'confirmed' || b.status === 'rescheduled'){
+        actions += '<button class="bc-btn bc-btn-outline" onclick="contactProvider(\'' + b.gig_id + '\')">Contact Provider</button>';
+        actions += '<button class="bc-btn" style="background:#fff;border:1px solid #a03c32;color:#a03c32" onclick="reportProviderIssue(\'' + b.id + '\')">Report No-Show / Problem</button>';
+    }
+    if(b.status === 'completed'){
+        actions += '<button class="bc-btn bc-btn-gold" onclick="openReviewModal(\'' + b.id + '\',\'' + b.gig_id + '\')">Leave Review</button>';
+    }
+    actions += '<button class="bc-btn bc-btn-outline" onclick="viewDetails(\'' + b.id + '\')">View Details</button>';
+    if(b.gig_id){
+        actions += '<button class="bc-btn bc-btn-primary" onclick="location.href=\'gig-detail.html?id=' + b.gig_id + '\'">View Gig</button>';
+    }
+
+    return '<div class="booking-card">'
+        + '<div class="bc-top">'
+        + '<div class="bc-icon" style="background:linear-gradient(135deg,' + cl + ',' + cl + 'aa)">' + lb.charAt(0) + '</div>'
+        + '<div class="bc-info">'
+        + '<div class="bc-title">' + (b.gig_title || 'Booking ' + ref) + '</div>'
+        + '<div class="bc-meta">'
+        + '<span>📍 ' + (b.city||'') + (b.city&&b.country?', ':'') + (b.country||'') + '</span>'
+        + '<span>📅 ' + checkin + '</span>'
+        + '<span>👥 ' + (b.guests||1) + ' guest' + ((b.guests||1)>1?'s':'') + '</span>'
+        + '<span>💳 ' + (b.payment_method||'N/A') + '</span>'
+        + '</div>'
+        + '</div>'
+        + '<div class="bc-right">'
+        + '<div class="bc-price">Rs ' + (b.total_price||0) + '<span class="bc-price-unit"> total</span></div>'
+        + '<span class="status-badge ' + sClass + '">' + sLabel + '</span>'
+        + '<span class="pay-badge ' + pClass + '">' + (b.payment_status||'unpaid') + '</span>'
+        + '</div>'
+        + '</div>'
+        + '<div class="bc-body">'
+        + '<div class="bc-detail"><div class="bc-detail-label">Check In</div><div class="bc-detail-value">' + checkin + '</div></div>'
+        + '<div class="bc-detail"><div class="bc-detail-label">Check Out</div><div class="bc-detail-value">' + checkout + '</div></div>'
+        + '<div class="bc-detail"><div class="bc-detail-label">Provider payout fee</div><div class="bc-detail-value" style="color:#2e6e45">Rs ' + (b.platform_fee||0) + '</div></div>'
+        + (discountInfo?'<div class="bc-detail"><div class="bc-detail-label">Discount request</div><div class="bc-detail-value">'+discountInfo+'</div></div>':'')
+        + '<div class="bc-detail"><div class="bc-detail-label">Booked On</div><div class="bc-detail-value">' + date + '</div></div>'
+        + '</div>'
+        + svcBanner
+        + '<div class="bc-footer">'
+        + '<span class="bc-ref">' + ref + '</span>'
+        + '<div class="bc-actions">' + actions + '</div>'
+        + '</div>'
+        + '</div>';
+}
+
+// ===== VIEW DETAILS =====
+function viewDetails(bookingId){
+    var b = allBookings.find(function(x){ return x.id === bookingId; });
+    if(!b) return;
+    var ref = 'RHK-' + b.id.substring(0,8).toUpperCase();
+    alert(
+        'Booking Reference: ' + ref
+        + '\nStatus: ' + b.status
+        + '\nPayment: ' + (b.payment_status||'unpaid') + ' via ' + (b.payment_method||'N/A')
+        + '\nCheck In: ' + (b.check_in||'N/A')
+        + '\nCheck Out: ' + (b.check_out||'N/A')
+        + '\nGuests: ' + (b.guests||1)
+        + '\nTotal: Rs ' + (b.total_price||0)
+        + '\nPlatform Fee: Rs ' + (b.platform_fee||0)
+        + '\nProvider Gets: Rs ' + (b.provider_amount||0)
+        + (discountInfo ? '\nDiscount: ' + discountInfo : '')
+        + (b.special_requests ? '\nSpecial Requests: ' + b.special_requests : '')
+    );
+}
+
+// ===== CONTACT PROVIDER =====
+function contactProvider(gigId){
+    if(!gigId) return showToast('This booking has no service listing to contact.','error');
+    window.location.href = 'chat.html?gig=' + encodeURIComponent(gigId);
+}
+
+// ===== CANCEL BOOKING =====
+function openCancelModal(bookingId, bookingDate, amount){
+    cancelBookingId  = bookingId;
+    cancelAmount     = parseFloat(amount) || 0;
+    // Calculate refund
+    var hoursUntil = bookingDate ? (new Date(bookingDate) - new Date()) / 3600000 : 0;
+    var pct, reason, color;
+    if(hoursUntil <= 0){       pct=0;   reason='No refund — service date has arrived or passed';     color='#a03c32'; }
+    else if(hoursUntil >= 48){ pct=100; reason='Full refund — cancelled 48+ hours before service';  color='#2e6e45'; }
+    else if(hoursUntil >= 24){ pct=80;  reason='80% refund — cancelled 24-48 hours before service'; color='#c8882a'; }
+    else {                     pct=50;  reason='50% refund — cancelled less than 24 hours before';  color='#a03c32'; }
+    var refund = (cancelAmount * pct / 100).toFixed(2);
+    var refundEl = document.getElementById('cancelRefundText');
+    if(refundEl) refundEl.innerHTML = '<span style="color:'+color+';font-weight:600">'+pct+'% refund → Rs '+refund+'</span><br><span style="font-size:12px">'+reason+'</span>';
+    document.getElementById('cancelModal').classList.add('open');
+}
+function closeCancelModal(){
+    cancelBookingId = null;
+    document.getElementById('cancelModal').classList.remove('open');
+}
+var cancelAmount = 0;
+async function confirmCancel(){
+    if(!cancelBookingId) return;
+    var reason = document.getElementById('cancelReason').value;
+    try {
+        var res  = await fetch(BACKEND + '/api/bookings/' + cancelBookingId + '/cancel', {
+            method:  'POST',
+            headers: {'Content-Type':'application/json'},
+            body:    JSON.stringify({
+                reason: reason,
+                customer_id: currentUser ? currentUser.id : null,
+                cancelled_by: 'customer'
+            })
+        });
+        var data = await res.json();
+        if(data.success){
+            closeCancelModal();
+            showToast(data.message || 'Booking cancelled.', 'info');
+            loadBookings();
+    checkUserTrust();
+        } else {
+            showToast(data.error || 'Could not cancel booking', 'error');
+        }
+    } catch(e){
+        showToast('Cannot connect to server', 'error');
+    }
+}
+
+// ===== REVIEW =====
+function openReviewModal(bookingId, gigId){
+    reviewBookingId = bookingId;
+    reviewGigId     = gigId;
+    selectedRating  = 0;
+    document.getElementById('reviewComment').value = '';
+    document.querySelectorAll('.star-btn').forEach(function(b){ b.classList.remove('active'); });
+    document.getElementById('starLabel').textContent = 'Select a rating';
+    document.getElementById('reviewModal').classList.add('open');
+}
+function closeReviewModal(){
+    reviewBookingId = null;
+    reviewGigId     = null;
+    document.getElementById('reviewModal').classList.remove('open');
+}
+function setRating(n){
+    selectedRating = n;
+    var labels = {1:'Poor',2:'Fair',3:'Good',4:'Very Good',5:'Excellent!'};
+    document.getElementById('starLabel').textContent = labels[n] + ' (' + n + '/5)';
+    document.querySelectorAll('.star-btn').forEach(function(b, i){
+        b.classList.toggle('active', i < n);
+    });
+}
+async function submitReview(){
+    if(!selectedRating){
+        showToast('Please select a star rating', 'error');
+        return;
+    }
+    if(!reviewGigId || !currentUser){
+        showToast('Cannot submit review', 'error');
+        return;
+    }
+    var comment = document.getElementById('reviewComment').value.trim();
+    try {
+        var res  = await fetch(BACKEND + '/api/reviews', {
+            method:  'POST',
+            headers: {'Content-Type':'application/json'},
+            body:    JSON.stringify({
+                gig_id:      reviewGigId,
+                customer_id: currentUser.id,
+                booking_id:  reviewBookingId,
+                rating:      selectedRating,
+                comment:     comment
+            })
+        });
+        var data = await res.json();
+        if(data.success){
+            closeReviewModal();
+            showToast('Review submitted! Thank you for your feedback.', 'success');
+            loadBookings();
+    checkUserTrust();
+        } else {
+            showToast(data.error || 'Could not submit review', 'error');
+        }
+    } catch(e){
+        showToast('Cannot connect to server', 'error');
+    }
+}
+
+// ===== GET START CODE MODAL =====
+function openStartCodeModal(bookingId, defaultMinutes){
+    startCodeBookingId = bookingId;
+    selectedDurationMinutes = parseInt(defaultMinutes, 10) || 180;
+    document.getElementById('customDurationHours').value = +(selectedDurationMinutes / 60).toFixed(2);
+    document.querySelectorAll('#durPills .dur-pill').forEach(function(btn){
+        btn.classList.remove('active');
+        if(btn.getAttribute('onclick').indexOf('(' + selectedDurationMinutes + ',') !== -1){
+            btn.classList.add('active');
+        }
+    });
+    document.getElementById('startCodeModal').classList.add('open');
+}
+
+function closeStartCodeModal(){
+    document.getElementById('startCodeModal').classList.remove('open');
+    startCodeBookingId = null;
+}
+
+function selectDuration(minutes, btn){
+    selectedDurationMinutes = minutes;
+    document.getElementById('customDurationHours').value = +(minutes / 60).toFixed(2);
+    document.querySelectorAll('#durPills .dur-pill').forEach(function(b){ b.classList.remove('active'); });
+    if(btn) btn.classList.add('active');
+}
+
+function onCustomDurationInput(hoursVal){
+    var h = parseFloat(hoursVal);
+    if(!isNaN(h) && h > 0){
+        selectedDurationMinutes = Math.round(h * 60);
+    }
+    document.querySelectorAll('#durPills .dur-pill').forEach(function(b){ b.classList.remove('active'); });
+}
+
+async function submitStartCode(){
+    if(!startCodeBookingId) return;
+    if(!selectedDurationMinutes || selectedDurationMinutes < 15 || selectedDurationMinutes > 10080){
+        showToast('Please choose a duration between 15 minutes and 7 days.', 'error');
+        return;
+    }
+    var btn = document.getElementById('genStartCodeBtn');
+    btn.disabled = true;
+    btn.textContent = 'Generating...';
+    try {
+        var res = await fetch(BACKEND + '/api/bookings/' + startCodeBookingId + '/start-code', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                customer_id: currentUser ? currentUser.id : '',
+                duration_minutes: selectedDurationMinutes
+            })
+        });
+        var data = await res.json();
+        if(data.success){
+            closeStartCodeModal();
+            showToast('Start code generated: ' + data.start_code + ' (' + formatDurationMinutes(data.service_duration_minutes) + ')', 'success');
+            await loadBookings();
+        } else {
+            showToast(data.error || 'Could not generate start code', 'error');
+        }
+    } catch(e){
+        showToast('Cannot connect to server', 'error');
+    }
+    btn.disabled = false;
+    btn.textContent = 'Generate 6-Digit Code';
+}
+
+// ===== CONFIRM SERVICE RECEIVED =====
+async function confirmServiceReceived(bookingId){
+    if(!confirm('Have you received and completed this service?\n\nConfirming will release the escrow payment to the provider.')) return;
+    try {
+        var res = await fetch(BACKEND + '/api/bookings/' + bookingId + '/complete', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({customer_id: currentUser ? currentUser.id : ''})
+        });
+        var data = await res.json();
+        if(data.success){
+            showToast('Service confirmed! Payment released to provider.', 'success');
+            loadBookings();
+            checkUserTrust();
+            var b = allBookings.find(function(x){ return x.id === bookingId; });
+            if(b && b.gig_id){
+                openReviewModal(b.id, b.gig_id);
+            }
+        } else {
+            showToast(data.error || 'Could not complete booking', 'error');
+        }
+    } catch(e){
+        showToast('Cannot connect to server', 'error');
+    }
+}
+
+// ===== REPORT ISSUE / DISPUTE =====
+async function reportProviderIssue(bookingId){
+    var reason = prompt('Please explain what happened (e.g. Provider did not show up, unreachable, service not delivered):');
+    if(!reason || !reason.trim()) return;
+    try {
+        var res = await fetch(BACKEND + '/api/bookings/' + bookingId + '/dispute', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                customer_id: currentUser ? currentUser.id : '',
+                reason: reason.trim()
+            })
+        });
+        var data = await res.json();
+        if(data.success){
+            alert(data.message || 'Dispute opened. Escrow funds locked.');
+            loadBookings();
+        } else {
+            alert(data.error || 'Could not report issue');
+        }
+    } catch(e){
+        alert('Cannot connect to server');
+    }
+}
+
+// ===== TOAST =====
+function showToast(msg, type){
+    var container = document.querySelector('.toast-container') || (function(){
+        var c = document.createElement('div');
+        c.className = 'toast-container';
+        c.style.cssText = 'position:fixed;top:80px;right:24px;z-index:3000;display:flex;flex-direction:column;gap:8px';
+        document.body.appendChild(c);
+        return c;
+    })();
+    var colors = {success:'#2e6e45',error:'#a03c32',info:'#1b4d7e'};
+    var t = document.createElement('div');
+    t.style.cssText = 'background:#fff;border-left:3px solid ' + (colors[type]||'#1b4d7e') + ';border:.5px solid rgba(15,13,11,.1);border-radius:9px;padding:13px 18px;box-shadow:0 8px 32px rgba(15,13,11,.12);font-size:13.5px;color:#0f0d0b;max-width:320px;animation:slideDown .3s ease';
+    t.textContent = msg;
+    container.appendChild(t);
+    setTimeout(function(){ t.remove(); }, 4000);
+}
+
+// Close modals on overlay click
+document.getElementById('reviewModal').addEventListener('click', function(e){ if(e.target===this) closeReviewModal(); });
+
+// ===== RESCHEDULE BOOKING =====
+async function rescheduleBooking(bookingId){
+    var booking = allBookings.find(function(b){ return b.id === bookingId; });
+    if(booking && booking.reschedule_count >= 2){
+        showToast('Maximum 2 reschedules allowed per booking.','error'); return;
+    }
+    // Show reschedule modal
+    var newDate = prompt('Enter new date (YYYY-MM-DD):');
+    if(!newDate){ return; }
+    // Validate date format
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(newDate)){
+        showToast('Invalid date format. Use YYYY-MM-DD','error'); return;
+    }
+    var reason = prompt('Reason for reschedule (optional):') || 'Customer requested reschedule';
+    var user   = JSON.parse(localStorage.getItem('raahibazar_user')||'null');
+    try {
+        var res  = await fetch(BACKEND + '/api/trust/booking/' + bookingId + '/reschedule', {
+            method:  'POST',
+            headers: {'Content-Type': 'application/json'},
+            body:    JSON.stringify({new_date: newDate, reason, user_id: user?.id})
+        });
+        var data = await res.json();
+        if(data.success){
+            showToast('Booking rescheduled to ' + newDate + '!', 'info');
+            setTimeout(function(){ location.reload(); }, 1500);
+        } else {
+            showToast(data.error || 'Could not reschedule booking', 'error');
+        }
+    } catch(e){
+        showToast('Cannot connect to server', 'error');
+    }
+}
+
+// ===== TRUST & VERIFICATION =====
+async function checkUserTrust(){
+    var user = JSON.parse(localStorage.getItem('raahibazar_user')||'null');
+    if(!user) return;
+    try {
+        var res  = await fetch(BACKEND + '/api/trust/user/' + user.id + '/trust');
+        var data = await res.json();
+        if(!data.success) return;
+        // Show trust badge in profile area
+        var trustEl = document.getElementById('trustBadge');
+        if(trustEl){
+            var color = data.trust_score>=150?'#2e6e45':data.trust_score>=100?'#1b4d7e':data.trust_score>=50?'#c8882a':'#a03c32';
+            trustEl.innerHTML = '<span style="display:inline-flex;align-items:center;gap:6px;padding:4px 12px;background:'+color+'15;border:1px solid '+color+'30;border-radius:20px;font-size:12.5px">'
+                +'<span style="color:'+color+';font-weight:600">'+data.trust_level+'</span>'
+                +' · <span style="color:#6b5f55">'+data.trust_score+' pts</span>'
+                +(data.strike_count>0?' · <span style="color:#a03c32">⚠️ '+data.strike_count+' strikes</span>':'')
+                +(data.verified?.phone?' · <span title="Phone verified">📱✓</span>':'')
+                +'</span>';
+        }
+        // Show warning if blocked or low trust
+        if(data.is_blocked){
+            showToast('Your account is blocked. Contact support.','error');
+        } else if(data.trust_score < 50){
+            showToast('Your trust score is low. Complete bookings to improve it.','error');
+        }
+    } catch(e){}
+}
+
+// ===== OTP VERIFICATION =====
+async function sendVerificationOTP(){
+    var user  = JSON.parse(localStorage.getItem('raahibazar_user')||'null');
+    if(!user) return;
+    var phone = prompt('Enter your phone number (03XX-XXXXXXX):');
+    if(!phone) return;
+    try {
+        var res  = await fetch(BACKEND + '/api/trust/otp/send', {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({user_id: user.id, phone})
+        });
+        var data = await res.json();
+        if(data.success){
+            showToast('OTP sent to ' + phone, 'info');
+            var otp = prompt('Enter the 6-digit OTP sent to ' + phone + ':');
+            if(otp){
+                var res2  = await fetch(BACKEND + '/api/trust/otp/verify', {
+                    method:'POST', headers:{'Content-Type':'application/json'},
+                    body: JSON.stringify({user_id: user.id, otp, type:'phone'})
+                });
+                var data2 = await res2.json();
+                if(data2.success){
+                    showToast('Phone verified! +15 trust points added.','info');
+                    setTimeout(function(){ location.reload(); }, 1500);
+                } else {
+                    showToast(data2.error || 'Invalid OTP','error');
+                }
+            }
+        }
+    } catch(e){
+        showToast('Cannot connect to server','error');
+    }
+}
+
+document.getElementById('cancelModal').addEventListener('click', function(e){ if(e.target===this) closeCancelModal(); });
+
+async function continuePayment(bookingId){
+    if(!currentUser){ window.location.href='login.html'; return; }
+    if(!window.RaahiPayments){ showToast('Payment module not loaded. Refresh the page.','error'); return; }
+    try {
+        showToast('Opening Safepay checkout…','info');
+        await RaahiPayments.continuePayment(bookingId);
+    } catch(e){
+        showToast(e.message || 'Payment failed','error');
+    }
+}
+</script>
+<script src="js/payments.js"></script>
+
+<script>
+// Show chat button when logged in + show unread count
+(function(){
+    var user = JSON.parse(localStorage.getItem('raahibazar_user') || 'null');
+    if(!user) return;
+    var btn = document.getElementById('messagesNavBtn');
+    if(btn) btn.style.display = 'inline-flex';
+    // Check unread messages every 30 seconds
+    function checkUnread(){
+        fetch((typeof window.BACKEND==='string'?window.BACKEND:((location.protocol==='file:'||/^550\d$/.test(location.port))?'http://localhost:5000':'')) + '/api/chat/unread/' + user.id)
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+            var badge = document.getElementById('unreadBadge');
+            if(!badge) return;
+            if(d.unread > 0){
+                badge.style.display = 'inline-flex';
+                badge.textContent   = d.unread > 9 ? '9+' : d.unread;
+            } else {
+                badge.style.display = 'none';
+            }
+        }).catch(function(){});
+    }
+    checkUnread();
+    setInterval(checkUnread, 30000);
+})();
+</script>
+
+<script>
+// Auto load user avatar on every page
+(function(){
+    var user = JSON.parse(localStorage.getItem('raahibazar_user')||'null');
+    if(!user||!user.avatar_url) return;
+    window.addEventListener('DOMContentLoaded', function(){
+        document.querySelectorAll('#navAvatar,.user-avatar,.profile-avatar,.dash-avatar').forEach(function(el){
+            if(el.tagName==='IMG'){ el.src=user.avatar_url; }
+            else {
+                el.style.backgroundImage='url('+user.avatar_url+')';
+                el.style.backgroundSize='cover';
+                el.style.backgroundPosition='center';
+                el.textContent='';
+            }
+        });
+    });
+})();
+</script>
+<script src="js/site-navigation.js"></script>
+</body>
+</html>
