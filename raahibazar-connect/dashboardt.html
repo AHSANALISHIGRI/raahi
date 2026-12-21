@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="js/auth-session.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Provider Dashboard — RaahiBazar</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+.dash-layout{display:grid;grid-template-columns:240px 1fr;min-height:calc(100vh - 66px);margin-top:66px}
+.dash-sidebar{background:var(--peak);padding:24px 0;position:sticky;top:66px;height:calc(100vh - 66px);overflow-y:auto}
+.dash-logo{padding:0 20px 24px;border-bottom:.5px solid rgba(255,255,255,.1);margin-bottom:16px}
+.dash-logo h3{font-family:'Cormorant Garamond',serif;font-size:18px;color:#fff;margin-bottom:2px}
+.dash-logo p{font-size:12px;color:rgba(255,255,255,.5)}
+.dash-nav-item{display:flex;align-items:center;gap:12px;padding:12px 20px;color:rgba(255,255,255,.65);cursor:pointer;transition:all .2s;font-size:13.5px;border:none;background:none;width:100%;font-family:'Outfit',sans-serif;text-align:left}
+.dash-nav-item:hover,.dash-nav-item.active{background:rgba(255,255,255,.1);color:#fff}
+.dash-nav-item .di{font-size:17px;width:24px;text-align:center}
+.dash-nav-sep{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:1.2px;color:rgba(255,255,255,.3);padding:16px 20px 6px}
+.dash-main{background:var(--cream);padding:32px 36px;overflow-y:auto}
+.dash-topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;flex-wrap:wrap;gap:12px}
+.dash-topbar h1{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:700;color:var(--ink)}
+.dash-panel{display:none}
+.dash-panel.active{display:block}
+
+/* STATS CARDS */
+.stats-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:28px}
+.stat-card{background:#fff;border:.5px solid var(--border);border-radius:var(--radius);padding:22px 20px;position:relative;overflow:hidden}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.sc-green::before{background:var(--moss)}
+.sc-gold::before{background:var(--gold)}
+.sc-blue::before{background:var(--peak)}
+.sc-rose::before{background:var(--rose)}
+.stat-card-icon{font-size:28px;margin-bottom:12px}
+.stat-card-val{font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:700;color:var(--ink);line-height:1}
+.stat-card-label{font-size:13px;color:var(--ink3);margin-top:5px}
+.stat-card-change{font-size:12px;margin-top:8px;font-weight:500}
+.change-up{color:var(--moss)}
+.change-down{color:var(--rose)}
+
+/* CHARTS */
+.chart-row{display:grid;grid-template-columns:2fr 1fr;gap:18px;margin-bottom:24px}
+.chart-card{background:#fff;border:.5px solid var(--border);border-radius:var(--radius);padding:22px}
+.chart-title{font-size:14px;font-weight:600;color:var(--ink);margin-bottom:16px;display:flex;align-items:center;justify-content:space-between}
+.mini-chart{display:flex;align-items:flex-end;gap:4px;height:80px}
+.bar{flex:1;background:linear-gradient(to top,var(--peak),var(--peak2));border-radius:3px 3px 0 0;min-width:8px;transition:height .6s ease;cursor:pointer;position:relative}
+.bar:hover{background:linear-gradient(to top,var(--gold),var(--gold2))}
+.bar-label{font-size:10px;color:var(--ink3);text-align:center;margin-top:4px}
+.doughnut-wrap{display:flex;flex-direction:column;gap:8px}
+.dough-item{display:flex;align-items:center;gap:10px}
+.dough-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.dough-label{font-size:13px;color:var(--ink2);flex:1}
+.dough-val{font-size:13px;font-weight:500;color:var(--ink)}
+
+/* GIG TABLE */
+.data-table{width:100%;border-collapse:collapse;font-size:13.5px}
+.data-table th{text-align:left;padding:10px 14px;background:var(--warm);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.7px;color:var(--ink3);border-bottom:.5px solid var(--border)}
+.data-table td{padding:13px 14px;border-bottom:.5px solid var(--border);color:var(--ink2);vertical-align:middle}
+.data-table tr:hover td{background:var(--cream)}
+.data-table tr:last-child td{border-bottom:none}
+
+/* MULTI STEP GIG FORM */
+.gig-steps{display:flex;gap:0;margin-bottom:28px;border:.5px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.gig-step-btn{flex:1;padding:14px;text-align:center;font-size:13px;font-weight:500;border:none;background:var(--warm);color:var(--ink3);cursor:pointer;transition:all .2s;font-family:'Outfit',sans-serif;border-right:.5px solid var(--border);display:flex;align-items:center;justify-content:center;gap:8px}
+.gig-step-btn:last-child{border-right:none}
+.gig-step-btn.active{background:var(--peak);color:#fff}
+.gig-step-btn.done{background:rgba(46,110,69,.08);color:var(--moss)}
+.gig-step-num{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.3);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.step-panel{display:none}
+.step-panel.active{display:block}
+.map-pin-zone{height:280px;border:1px dashed var(--border2);border-radius:var(--radius-sm);overflow:hidden;margin-top:8px;position:relative}
+#gigMap{height:100%;width:100%}
+.map-pin-instruction{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(27,77,126,.9);color:#fff;padding:7px 16px;border-radius:20px;font-size:12.5px;z-index:10;pointer-events:none;white-space:nowrap}
+.price-calc{background:var(--warm);border-radius:var(--radius-sm);padding:16px;margin-top:12px}
+.pc-row{display:flex;justify-content:space-between;font-size:13.5px;padding:5px 0;border-bottom:.5px solid var(--border)}
+.pc-row:last-child{border-bottom:none;font-weight:600;font-size:14.5px;padding-top:10px;margin-top:4px}
+.photo-upload-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+.photo-slot{aspect-ratio:1;border:1.5px dashed var(--border2);border-radius:var(--radius-sm);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;font-size:24px;color:var(--ink3)}
+.photo-slot:hover{border-color:var(--peak);background:rgba(27,77,126,.03)}
+.photo-slot.filled{border-style:solid;border-color:var(--moss);background:rgba(46,110,69,.04)}
+
+@media(max-width:900px){
+  .dash-layout{grid-template-columns:1fr}
+  .dash-sidebar{display:none}
+  .stats-cards{grid-template-columns:repeat(2,1fr)}
+  .chart-row{grid-template-columns:1fr}
+  .dash-main{padding:20px}
+}
+</style>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+<nav class="nav" id="mainNav">
+  <a href="index.html" class="nav-logo"><div class="nav-logo-icon">🌍</div>Raahi<span>Bazar</span></a>
+  <ul class="nav-links"><li><a href="index.html">Home</a></li><li><a href="gigs.html">Browse</a></li><li><a href="dashboard.html" class="active">Dashboard</a></li></ul>
+  <div class="nav-right"><a href="profile.html" class="btn btn-ghost">👤 My Profile</a><a href="login.html" class="btn btn-primary">Log In</a></div>
+</nav>
+
+<div class="dash-layout">
+  <!-- SIDEBAR -->
+  <div class="dash-sidebar">
+    <div class="dash-logo">
+      <h3 id="dsProviderName">Provider Dashboard</h3>
+      <p id="dsProviderEmail">Loading...</p>
+    </div>
+    <div class="dash-nav-sep">Overview</div>
+    <button class="dash-nav-item active" onclick="showPanel('overview',this)"><span class="di">📊</span> Overview</button>
+    <button class="dash-nav-item" onclick="showPanel('earnings',this)"><span class="di">💰</span> Earnings</button>
+    <div class="dash-nav-sep">Manage</div>
+    <button class="dash-nav-item" onclick="showPanel('mygigs',this)"><span class="di">📋</span> My Gigs</button>
+    <button class="dash-nav-item" onclick="showPanel('newgig',this)"><span class="di">➕</span> Post New Gig</button>
+    <button class="dash-nav-item" onclick="showPanel('bookings',this)"><span class="di">📅</span> Bookings</button>
+    <button class="dash-nav-item" onclick="showPanel('reviews',this)"><span class="di">⭐</span> Reviews</button>
+    <div class="dash-nav-sep">Account</div>
+    <button class="dash-nav-item" onclick="showPanel('settings',this)"><span class="di">⚙️</span> Settings</button>
+    <button class="dash-nav-item" onclick="window.location.href='profile.html'"><span class="di">👤</span> Profile</button>
+    <button class="dash-nav-item" onclick="logout()" style="color:rgba(255,100,100,.7)"><span class="di">🚪</span> Log Out</button>
+  </div>
+
+  <!-- MAIN -->
+  <div class="dash-main">
+
+    <!-- OVERVIEW -->
+    <div class="dash-panel active" id="panel-overview">
+      <div class="dash-topbar">
+        <h1>Overview</h1>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-size:13px;color:var(--ink3)">This month</span>
+          <select class="sort-select" style="padding:8px 14px;border:.5px solid var(--border2);border-radius:8px;font-size:13px;background:#fff">
+            <option>March 2026</option><option>February 2026</option><option>January 2026</option>
+          </select>
+        </div>
+      </div>
+      <div class="stats-cards">
+        <div class="stat-card sc-green"><div class="stat-card-icon">💰</div><div class="stat-card-val" id="ds-earnings">Rs 0</div><div class="stat-card-label">Total Earnings</div><div class="stat-card-change change-up">↑ 18% from last month</div></div>
+        <div class="stat-card sc-gold"><div class="stat-card-icon">📋</div><div class="stat-card-val" id="ds-bookings">0</div><div class="stat-card-label">Total Bookings</div><div class="stat-card-change change-up">↑ 12% from last month</div></div>
+        <div class="stat-card sc-blue"><div class="stat-card-icon">⭐</div><div class="stat-card-val" id="ds-rating">0.0</div><div class="stat-card-label">Avg Rating</div><div class="stat-card-change change-up">↑ 0.2 this month</div></div>
+        <div class="stat-card sc-rose"><div class="stat-card-icon">👁️</div><div class="stat-card-val">248</div><div class="stat-card-label">Profile Views</div><div class="stat-card-change change-down">↓ 3% from last month</div></div>
+      </div>
+      <div class="chart-row">
+        <div class="chart-card">
+          <div class="chart-title">Monthly Earnings <span style="font-size:12px;color:var(--ink3);font-weight:400">Last 6 months</span></div>
+          <div class="mini-chart" id="earningsChart"></div>
+          <div style="display:flex;gap:4px;margin-top:6px" id="earningsLabels"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Bookings by Category</div>
+          <div class="doughnut-wrap">
+            <div class="dough-item"><div class="dough-dot" style="background:var(--peak)"></div><div class="dough-label">Hotels</div><div class="dough-val">45%</div></div>
+            <div class="dough-item"><div class="dough-dot" style="background:var(--gold)"></div><div class="dough-label">Guides</div><div class="dough-val">28%</div></div>
+            <div class="dough-item"><div class="dough-dot" style="background:var(--moss)"></div><div class="dough-label">Transport</div><div class="dough-val">18%</div></div>
+            <div class="dough-item"><div class="dough-dot" style="background:var(--rose)"></div><div class="dough-label">Other</div><div class="dough-val">9%</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="chart-card" style="margin-bottom:18px">
+        <div class="chart-title">Recent Bookings</div>
+        <div id="recentBookingsTable"><div class="loading-spinner">Loading...</div></div>
+      </div>
+    </div>
+
+    <!-- EARNINGS -->
+    <div class="dash-panel" id="panel-earnings">
+      <div class="dash-topbar"><h1>💰 Earnings</h1><button class="btn btn-moss" onclick="showToast('Payout request sent!','success')">Request Payout →</button></div>
+      <div class="stats-cards" style="grid-template-columns:repeat(3,1fr)">
+        <div class="stat-card sc-green"><div class="stat-card-icon">💵</div><div class="stat-card-val">Rs 0</div><div class="stat-card-label">Available Balance</div></div>
+        <div class="stat-card sc-gold"><div class="stat-card-icon">⏳</div><div class="stat-card-val">Rs 0</div><div class="stat-card-label">Pending Payout</div></div>
+        <div class="stat-card sc-blue"><div class="stat-card-icon">📊</div><div class="stat-card-val">Rs 0</div><div class="stat-card-label">Total Earned (All Time)</div></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Earnings History</div>
+        <table class="data-table">
+          <thead><tr><th>Date</th><th>Booking</th><th>Customer</th><th>Amount</th><th>Fee (5%)</th><th>Your Earnings</th><th>Status</th></tr></thead>
+          <tbody id="earningsTable"><tr><td colspan="7" style="text-align:center;padding:24px;color:var(--ink3)">No earnings yet. Start by posting your first gig!</td></tr></tbody>
+        </table>
+      </div>
+      <div class="chart-card" style="margin-top:18px">
+        <div class="chart-title">Payout Settings</div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Payout Method</label><select class="form-select"><option>JazzCash</option><option>EasyPaisa</option><option>Bank Transfer</option><option>Payoneer</option></select></div>
+          <div class="form-group"><label class="form-label">Account Number / IBAN</label><input class="form-input" placeholder="03001234567 or IBAN"></div>
+        </div>
+        <button class="btn btn-peak" onclick="showToast('Payout settings saved!','success')">Save Settings</button>
+      </div>
+    </div>
+
+    <!-- MY GIGS -->
+    <div class="dash-panel" id="panel-mygigs">
+      <div class="dash-topbar"><h1>📋 My Gigs</h1><button class="btn btn-peak" onclick="showPanel('newgig',document.querySelector('[onclick*=newgig]'))">+ Post New Gig</button></div>
+      <div class="chart-card">
+        <div id="myGigsTable"><div class="loading-spinner">Loading your gigs...</div></div>
+      </div>
+    </div>
+
+    <!-- NEW GIG — COMPLETE 4 STEPS -->
+    <div class="dash-panel" id="panel-newgig">
+      <div class="dash-topbar"><h1>➕ Post New Gig</h1></div>
+      <!-- STEP INDICATOR -->
+      <div class="gig-steps">
+        <button class="gig-step-btn active" id="step-btn-1"><span class="gig-step-num">1</span> Service Info</button>
+        <button class="gig-step-btn" id="step-btn-2"><span class="gig-step-num">2</span> Location & Map</button>
+        <button class="gig-step-btn" id="step-btn-3"><span class="gig-step-num">3</span> Pricing & Policy</button>
+        <button class="gig-step-btn" id="step-btn-4"><span class="gig-step-num">4</span> Photos & Publish</button>
+      </div>
+
+      <!-- STEP 1 — SERVICE INFO -->
+      <div class="step-panel active" id="step-1">
+        <div class="form-card">
+          <div class="form-section-title">What service are you offering?</div>
+          <div class="form-group"><label class="form-label">Service Title <span style="color:var(--rose)">*</span></label><input class="form-input" id="gig-title" placeholder="e.g. K2 Base Camp Trek — 7 Days, Lahore heritage walk..."></div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Category <span style="color:var(--rose)">*</span></label>
+              <select class="form-select" id="gig-category">
+                <option value="">Select a category</option>
+                <option value="hotel">🏨 Hotel / Accommodation</option>
+                <option value="guide">🧭 Travel Guide / Tour</option>
+                <option value="transport">🚙 Car / Transport</option>
+                <option value="homestay">🏡 Home Stay</option>
+                <option value="worker">⚡ Local Worker / Tradesperson</option>
+                <option value="food">🍲 Home Cook / Food</option>
+                <option value="photography">📷 Photography / Video</option>
+                <option value="cleaning">🧹 Cleaning Service</option>
+                <option value="events">🎪 Events / Decoration</option>
+                <option value="tutor">📚 Tutor / Teacher</option>
+                <option value="it">💻 IT Support / Tech</option>
+                <option value="security">🔒 Security / Guard</option>
+                <option value="other">➕ Other (describe below)</option>
+              </select>
+            </div>
+            <div class="form-group"><label class="form-label">Sub-category / Specialty</label><input class="form-input" id="gig-subcategory" placeholder="e.g. Mountain Trekking, Wedding Photography, Plumbing..."></div>
+          </div>
+          <div class="form-group"><label class="form-label">Description <span style="color:var(--rose)">*</span></label><textarea class="form-textarea" id="gig-desc" rows="4" placeholder="Describe your service in detail. What makes you unique? What is included? What should the customer expect?"></textarea><div class="form-hint">Tip: Detailed descriptions get 3x more bookings</div></div>
+          <div class="form-group"><label class="form-label">Languages you speak</label><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px"><label style="display:flex;align-items:center;gap:6px;font-size:13.5px;cursor:pointer"><input type="checkbox" checked style="accent-color:var(--peak)"> Urdu</label><label style="display:flex;align-items:center;gap:6px;font-size:13.5px;cursor:pointer"><input type="checkbox" checked style="accent-color:var(--peak)"> English</label><label style="display:flex;align-items:center;gap:6px;font-size:13.5px;cursor:pointer"><input type="checkbox" style="accent-color:var(--peak)"> Arabic</label><label style="display:flex;align-items:center;gap=6px;font-size:13.5px;cursor:pointer"><input type="checkbox" style="accent-color:var(--peak)"> Turkish</label></div></div>
+          <div class="form-group"><label class="form-label">Official Website (if you have one)</label><input class="form-input" id="gig-website" placeholder="https://yourhotel.com or https://yourtravelagency.com"></div>
+          <div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="btn btn-peak btn-lg" onclick="nextStep(1)">Next: Location & Map →</button></div>
+        </div>
+      </div>
+
+      <!-- STEP 2 — LOCATION & MAP -->
+      <div class="step-panel" id="step-2">
+        <div class="form-card">
+          <div class="form-section-title">Where is your service located?</div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Country</label><input class="form-input" id="gig-country" value="Pakistan" readonly></div>
+            <div class="form-group"><label class="form-label" for="gig-province">Province / Territory <span style="color:var(--rose)">*</span></label><select class="form-select" id="gig-province"></select></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label" for="gig-city">City / Town <span style="color:var(--rose)">*</span></label><input class="form-input" id="gig-city" list="gig-cities" placeholder="e.g. Hunza, Lahore, Karachi" oninput="updateMapFromAddress()"><datalist id="gig-cities"></datalist></div>
+            <div class="form-group"><label class="form-label" for="gig-area">Area / Locality</label><input class="form-input" id="gig-area" list="gig-areas" placeholder="e.g. Gulberg, Clifton, F-7"><datalist id="gig-areas"></datalist></div>
+          </div>
+          <div class="form-group"><label class="form-label">Full Address (optional)</label><input class="form-input" id="gig-address" placeholder="Street address, landmark, building name..."></div>
+          <div class="form-group">
+            <label class="form-label">📍 Drop your pin on the map <span style="color:var(--ink3);font-size:12px">(Click the map to set your exact location)</span></label>
+            <div class="map-pin-zone">
+              <div class="map-pin-instruction">👆 Click anywhere on the map to drop your pin</div>
+              <div id="gigMap"></div>
+            </div>
+            <div id="pinCoords" style="font-size:12.5px;color:var(--moss);margin-top:6px;padding:8px 12px;background:rgba(46,110,69,.05);border-radius:6px;display:none">✅ Pin dropped at: <span id="pinCoordsText"></span></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;margin-top:8px">
+            <button class="btn btn-ghost" onclick="prevStep(2)">← Back</button>
+            <button class="btn btn-peak btn-lg" onclick="nextStep(2)">Next: Pricing →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3 — PRICING -->
+      <div class="step-panel" id="step-3">
+        <div class="form-card">
+          <div class="form-section-title">Set your pricing</div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Your Price (PKR) <span style="color:var(--rose)">*</span></label><div style="display:flex;gap:8px"><span style="padding:11px 14px;border:.5px solid var(--border2);border-radius:8px;background:var(--warm);font-size:14px">Rs</span><input class="form-input" id="gig-price" type="number" min="1" placeholder="2500" oninput="calcPricePreview()" style="flex:1"></div></div>
+            <div class="form-group"><label class="form-label">Price Unit <span style="color:var(--rose)">*</span></label>
+              <select class="form-select" id="gig-price-unit" onchange="calcPricePreview()">
+                <option value="per night">per night</option>
+                <option value="per day">per day</option>
+                <option value="per hour">per hour</option>
+                <option value="per person">per person</option>
+                <option value="per trip">per trip</option>
+                <option value="per meal">per meal</option>
+                <option value="per event">per event</option>
+                <option value="per session">per session</option>
+              </select>
+            </div>
+          </div>
+          <div class="price-calc" id="priceCalc" style="display:none">
+            <div class="pc-row"><span>Your listed price</span><span id="pc-listed">Rs 0</span></div>
+            <div class="pc-row"><span>RaahiBazar fee (5%, deducted from your payout)</span><span id="pc-fee" style="color:var(--moss)">Rs 0</span></div>
+            <div class="pc-row"><span>Customer pays</span><span id="pc-total">Rs 0</span></div>
+            <div class="pc-row"><span>You receive after fee</span><span id="pc-earn" style="color:var(--moss)">Rs 0 ✓</span></div>
+          </div>
+          <div class="form-group" style="margin-top:18px"><label class="form-label">Official website price (if applicable)</label><input class="form-input" id="gig-official-price" type="number" placeholder="Same as your price above — ensures price consistency"><div class="form-hint">RaahiBazar prices must match official website prices. Leave empty if you don't have an official website.</div></div>
+          <div class="form-section-title">Booking Policy</div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Minimum booking duration</label><input class="form-input" id="gig-min-booking" placeholder="e.g. 1 night, 2 hours, 1 day"></div>
+            <div class="form-group"><label class="form-label">Maximum group size</label><input class="form-input" type="number" id="gig-max-guests" placeholder="e.g. 10 people" min="1"></div>
+          </div>
+          <div class="form-group"><label class="form-label">Cancellation Policy</label>
+            <select class="form-select" id="gig-cancel-policy">
+              <option value="flexible">Flexible — Full refund up to 24 hours before</option>
+              <option value="moderate">Moderate — Full refund up to 5 days before</option>
+              <option value="strict">Strict — 50% refund up to 1 week before</option>
+              <option value="non-refundable">Non-refundable</option>
+            </select>
+          </div>
+          <div class="toggle-wrap">
+            <div class="toggle-info">
+              <div class="tl">Accept discount requests</div>
+              <div class="td">Customers can propose a lower total price while booking. You choose whether to accept it.</div>
+            </div>
+            <label class="toggle"><input type="checkbox" id="gig-accept-discounts"><span class="toggle-slider"></span></label>
+          </div>
+          <div class="form-group"><label class="form-label">What is included in the price?</label><textarea class="form-textarea" id="gig-includes" rows="3" placeholder="e.g. All meals, transportation, equipment, accommodation, guide services..."></textarea></div>
+          <div class="form-group"><label class="form-label">What is NOT included?</label><textarea class="form-textarea" id="gig-excludes" rows="2" placeholder="e.g. Personal expenses, meals, equipment..."></textarea></div>
+          <div style="display:flex;justify-content:space-between;margin-top:8px">
+            <button class="btn btn-ghost" onclick="prevStep(3)">← Back</button>
+            <button class="btn btn-peak btn-lg" onclick="nextStep(3)">Next: Photos →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 4 — PHOTOS & PUBLISH -->
+      <div class="step-panel" id="step-4">
+        <div class="form-card">
+          <div class="form-section-title">Add photos of your service</div>
+          <p style="font-size:13.5px;color:var(--ink3);margin-bottom:12px">Gigs with 4+ photos get 5x more bookings. Add your best photos here.</p>
+          <div class="photo-upload-grid">
+            <div class="photo-slot" onclick="showToast('Photo upload: connect to Supabase Storage to enable real uploads','info')">📸<div style="font-size:11px;margin-top:4px">Main Photo</div></div>
+            <div class="photo-slot" onclick="showToast('Photo upload ready — connect Supabase Storage','info')">➕</div>
+            <div class="photo-slot" onclick="showToast('Photo upload ready — connect Supabase Storage','info')">➕</div>
+            <div class="photo-slot" onclick="showToast('Photo upload ready — connect Supabase Storage','info')">➕</div>
+          </div>
+          <div class="form-section-title" style="margin-top:20px">Final checklist before publishing</div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:18px">
+            <div style="display:flex;align-items:center;gap:10px;font-size:13.5px"><span id="check-title" style="font-size:16px">⬜</span> Service title filled in</div>
+            <div style="display:flex;align-items:center;gap:10px;font-size:13.5px"><span id="check-desc"  style="font-size:16px">⬜</span> Description written</div>
+            <div style="display:flex;align-items:center;gap:10px;font-size:13.5px"><span id="check-city"  style="font-size:16px">⬜</span> Location set</div>
+            <div style="display:flex;align-items:center;gap:10px;font-size:13.5px"><span id="check-price" style="font-size:16px">⬜</span> Price set</div>
+          </div>
+          <div style="background:rgba(200,136,42,.05);border:.5px solid rgba(200,136,42,.2);border-radius:var(--radius-sm);padding:14px;margin-bottom:18px;font-size:13px;color:var(--ink2)">
+            <strong style="color:var(--gold)">📋 Content Policy:</strong> All legal services are welcome. RaahiBazar blocks sexual services, illegal activities, weapons, gambling, counterfeit products, and anything illegal in Pakistan. Your gig will be reviewed within 24 hours.
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <button class="btn btn-ghost" onclick="prevStep(4)">← Back</button>
+            <div style="display:flex;gap:10px">
+              <button class="btn btn-outline-peak" onclick="saveDraft()">Save as Draft</button>
+              <button class="btn btn-moss btn-lg" onclick="publishGig()">🚀 Publish Gig</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOOKINGS -->
+    <div class="dash-panel" id="panel-bookings">
+      <div class="dash-topbar"><h1>📅 Incoming Bookings</h1></div>
+      <div class="chart-card">
+        <div id="incomingBookings"><div class="loading-spinner">Loading bookings...</div></div>
+      </div>
+    </div>
+
+    <!-- REVIEWS -->
+    <div class="dash-panel" id="panel-reviews">
+      <div class="dash-topbar"><h1>⭐ Customer Reviews</h1></div>
+      <div class="chart-card">
+        <div id="reviewsList"><div class="loading-spinner">Loading reviews...</div></div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="dash-panel" id="panel-settings">
+      <div class="dash-topbar"><h1>⚙️ Settings</h1></div>
+      <div class="form-card">
+        <div class="form-section-title">Notification Preferences</div>
+        <div class="toggle-wrap"><div><div class="toggle-label">New booking notifications</div><div class="toggle-desc">Get notified when a customer books your gig</div></div><label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label></div>
+        <div class="toggle-wrap"><div><div class="toggle-label">New review alerts</div></div><label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label></div>
+        <div class="toggle-wrap"><div><div class="toggle-label">Weekly earnings report</div></div><label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label></div>
+        <div class="toggle-wrap"><div><div class="toggle-label">WhatsApp booking alerts</div></div><label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label></div>
+        <div class="form-section-title">Account Status</div>
+        <div class="toggle-wrap"><div><div class="toggle-label">Profile active</div><div class="toggle-desc">Your gigs are visible to customers</div></div><label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label></div>
+        <div class="toggle-wrap"><div><div class="toggle-label">Available for bookings</div></div><label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label></div>
+        <button class="btn btn-peak" style="margin-top:18px" onclick="showToast('Settings saved!','success')">Save Settings</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="js/pakistan-locations.js" charset="UTF-8"></script>
+<script src="js/main.js" charset="UTF-8"></script>
+<script>
+const API = ((location.protocol==='file:'||/^550\d$/.test(location.port))?'http://localhost:5000':'');
+let gigMap, gigMapMarker, gigLat = null, gigLng = null;
+let currentStep = 1;
+const currentUser = JSON.parse(localStorage.getItem('raahibazar_user') || 'null');
+document.addEventListener('DOMContentLoaded', function(){
+  initPakistanLocationFields('gig-province','gig-city','gig-cities','gig-area','gig-areas');
+});
+
+function onlyMyProviderGigs(gigs){
+  const uid = currentUser && currentUser.id ? String(currentUser.id) : '';
+  return (gigs || []).filter(g => String(g.provider_id || '') === uid);
+}
+
+function onlyMyProviderBookings(bookings){
+  const uid = currentUser && currentUser.id ? String(currentUser.id) : '';
+  return (bookings || []).filter(b => String(b.provider_id || '') === uid);
+}
+
+// ===== PANEL NAV =====
+function showPanel(panelId, btn){
+  document.querySelectorAll('.dash-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.dash-nav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + panelId).classList.add('active');
+  if(btn) btn.classList.add('active');
+  // lazy load
+  if(panelId === 'overview')  loadOverview();
+  if(panelId === 'mygigs')    loadMyGigs();
+  if(panelId === 'bookings')  loadBookings();
+  if(panelId === 'reviews')   loadReviews();
+  if(panelId === 'newgig')    setTimeout(initGigMap, 300);
+}
+
+// ===== STEP NAV =====
+function nextStep(from){
+  if(from === 1 && !document.getElementById('gig-title').value.trim()){ showToast('Please enter a title','error'); return; }
+  if(from === 3 && !document.getElementById('gig-price').value){ showToast('Please set a price','error'); return; }
+  goStep(from + 1);
+  if(from + 1 === 4) updateChecklist();
+}
+function prevStep(from){ goStep(from - 1); }
+function goStep(n){
+  document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('step-' + n).classList.add('active');
+  document.querySelectorAll('.gig-step-btn').forEach((b,i) => {
+    b.classList.toggle('active', i+1 === n);
+    b.classList.toggle('done',   i+1 < n);
+  });
+  currentStep = n;
+  if(n === 2) setTimeout(initGigMap, 300);
+}
+
+// ===== MAP FOR GIG CREATION =====
+function initGigMap(){
+  if(gigMap) return;
+  gigMap = L.map('gigMap').setView([30.3753, 69.3451], 5);
+  gigMap.setMaxBounds([[23.3,60.8],[37.2,77.9]]);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution:'© OpenStreetMap', maxZoom:18 }).addTo(gigMap);
+  gigMap.on('click', function(e){
+    gigLat = e.latlng.lat.toFixed(5);
+    gigLng = e.latlng.lng.toFixed(5);
+    if(gigMapMarker) gigMapMarker.remove();
+    gigMapMarker = L.marker([parseFloat(gigLat)||30, parseFloat(gigLng)||65]).addTo(gigMap).bindPopup('📍 Your service location').openPopup();
+    document.getElementById('pinCoords').style.display = 'block';
+    document.getElementById('pinCoordsText').textContent = `${gigLat}, ${gigLng}`;
+    showToast('Pin dropped! Customers will see your exact location.','success');
+  });
+}
+function updateMapFromAddress(){
+  if(gigMap){ gigMap.setView([30.3753,69.3451], 5); }
+}
+
+// ===== PRICE CALCULATOR =====
+function calcPricePreview(){
+  const price = parseFloat(document.getElementById('gig-price').value)||0;
+  if(!price){ document.getElementById('priceCalc').style.display='none'; return; }
+  document.getElementById('priceCalc').style.display = 'block';
+  const fee   = (price * 0.05).toFixed(2);
+  const total = price.toFixed(2);
+  document.getElementById('pc-listed').textContent = 'Rs ' + price.toFixed(2);
+  document.getElementById('pc-fee').textContent    = 'Rs ' + fee;
+  document.getElementById('pc-total').textContent  = 'Rs ' + total;
+  document.getElementById('pc-fee').textContent    = 'Rs ' + fee + ' deducted from your payout';
+  document.getElementById('pc-earn').textContent   = 'Rs ' + (price - parseFloat(fee)).toFixed(2) + ' ✓';
+}
+
+// ===== CHECKLIST =====
+function updateChecklist(){
+  const title = document.getElementById('gig-title').value.trim();
+  const desc  = document.getElementById('gig-desc').value.trim();
+  const city  = document.getElementById('gig-city').value.trim();
+  const price = document.getElementById('gig-price').value;
+  document.getElementById('check-title').textContent = title ? '✅' : '⬜';
+  document.getElementById('check-desc').textContent  = desc  ? '✅' : '⬜';
+  document.getElementById('check-city').textContent  = city  ? '✅' : '⬜';
+  document.getElementById('check-price').textContent = price ? '✅' : '⬜';
+}
+
+// ===== PUBLISH GIG =====
+async function publishGig(){
+  const title    = document.getElementById('gig-title').value.trim();
+  const category = document.getElementById('gig-category').value;
+  const desc     = document.getElementById('gig-desc').value.trim();
+  const country  = 'Pakistan';
+  const province = document.getElementById('gig-province').value;
+  const city     = document.getElementById('gig-city').value.trim();
+  const area     = document.getElementById('gig-area').value.trim();
+  const price    = parseFloat(document.getElementById('gig-price').value);
+  const priceUnit = document.getElementById('gig-price-unit').value;
+  const website  = document.getElementById('gig-website').value.trim();
+  if(!title||!category||!desc||!province||!city||!price){ showToast('Please fill in all required fields','error'); return; }
+  const payload = { title, category, description:desc, country, province, city, area, price, currency:'PKR', price_unit:priceUnit, website_url:website||null, accept_discount_requests:document.getElementById('gig-accept-discounts').checked, provider_id: currentUser?.id || null };
+  if(gigLat && gigLng){ payload.lat = parseFloat(gigLat); payload.lng = parseFloat(gigLng); }
+  try {
+    const res  = await fetch(`${API}/api/gigs`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+    const data = await res.json();
+    if(data.success){
+      showToast('🎉 Gig published! It will be reviewed within 24 hours.','success',5000);
+      setTimeout(() => { showPanel('mygigs', null); loadMyGigs(); }, 1500);
+    } else { showToast('Failed: ' + (data.error||'Unknown error'),'error'); }
+  } catch(e){ showToast('Cannot connect to server. Is Flask running?','error'); }
+}
+function saveDraft(){ showToast('Draft saved! You can publish it later.','info'); }
+
+// ===== LOAD DATA =====
+async function loadOverview(){
+  try {
+    if(!currentUser || !currentUser.id){
+      showToast('Please log in as provider','error');
+      return;
+    }
+    const [gr, br] = await Promise.all([
+      fetch(`${API}/api/gigs?provider_id=${encodeURIComponent(currentUser.id)}`),
+      fetch(`${API}/api/bookings?provider_id=${encodeURIComponent(currentUser.id)}`)
+    ]);
+    const gd = await gr.json(), bd = await br.json();
+    const bookings = onlyMyProviderBookings(bd.bookings || []);
+    const gigs = onlyMyProviderGigs(gd.gigs || []);
+    const totalEarnings = bookings.reduce((s,b) => s + (b.provider_amount||0), 0);
+    document.getElementById('ds-earnings').textContent = 'Rs ' + totalEarnings.toFixed(0);
+    document.getElementById('ds-bookings').textContent = bookings.length;
+    const avgRating = gigs.length ? (gigs.reduce((s,g)=>s+(g.rating||0),0)/gigs.length).toFixed(1) : '0.0';
+    document.getElementById('ds-rating').textContent = avgRating;
+    // Draw earnings chart
+    const months = ['Oct','Nov','Dec','Jan','Feb','Mar'];
+    const vals   = [42,58,35,89,120,156];
+    const maxVal = Math.max(...vals);
+    document.getElementById('earningsChart').innerHTML = vals.map((v,i) =>
+      `<div class="bar" style="height:${(v/maxVal*100)}%" title="Rs ${v}"></div>`).join('');
+    document.getElementById('earningsLabels').innerHTML = months.map(m =>
+      `<div class="bar-label" style="flex:1;text-align:center">${m}</div>`).join('');
+    // Recent bookings
+    document.getElementById('recentBookingsTable').innerHTML = bookings.length ? `
+      <table class="data-table">
+        <thead><tr><th>Booking ID</th><th>Date</th><th>Guests</th><th>Total</th><th>Your Earnings</th><th>Status</th></tr></thead>
+        <tbody>${bookings.slice(0,5).map(b=>`
+          <tr>
+            <td style="font-family:monospace;font-size:12px">${b.id?.substring(0,8)}...</td>
+            <td>${b.check_in||'N/A'}</td>
+            <td>${b.guests||1}</td>
+            <td>Rs ${b.total_price||0}${b.discount_status==='pending'?`<br><small style="color:var(--gold)">Offer: Rs ${b.discount_requested_price}</small>`:''}</td>
+            <td style="color:var(--moss);font-weight:500">Rs ${b.provider_amount||0}</td>
+            <td><span class="badge ${b.status==='confirmed'?'badge-green':'badge-gold'}">${b.status||'pending'}</span></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>` : '<div style="text-align:center;padding:24px;color:var(--ink3)">No bookings yet. Publish your first gig to start!</div>';
+  } catch(e){ console.error(e); }
+}
+
+async function loadMyGigs(){
+  const container = document.getElementById('myGigsTable');
+  try {
+    if(!currentUser || !currentUser.id){
+      container.innerHTML = '<div style="color:var(--rose);padding:20px">Please log in as provider</div>';
+      return;
+    }
+    const res  = await fetch(`${API}/api/gigs?provider_id=${encodeURIComponent(currentUser.id)}`);
+    const data = await res.json();
+    const gigs = onlyMyProviderGigs(data.gigs || []);
+    container.innerHTML = gigs.length ? `
+      <table class="data-table">
+        <thead><tr><th>Title</th><th>Category</th><th>Country</th><th>Price</th><th>Rating</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>${gigs.map(g=>`
+          <tr>
+            <td style="font-weight:500">${g.title}</td>
+            <td><span class="badge badge-blue">${g.category}</span></td>
+            <td>${COUNTRY_FLAGS[g.country]||'🌍'} ${g.country}</td>
+            <td>Rs ${g.price} ${g.price_unit}</td>
+            <td>⭐ ${g.rating||0} (${g.review_count||0})</td>
+            <td><span class="badge ${g.is_active?'badge-green':'badge-gold'}">${g.is_active?'Active':'Paused'}</span></td>
+            <td><a class="btn btn-sm btn-ghost" href="gig-detail.html?id=${encodeURIComponent(g.id)}">View</a></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>` : '<div style="text-align:center;padding:32px;color:var(--ink3)">No gigs yet. <button class="btn btn-peak btn-sm" onclick="showPanel(\'newgig\',null)">Post your first gig →</button></div>';
+  } catch(e){ container.innerHTML = '<div style="color:var(--rose);padding:20px">Cannot connect to server</div>'; }
+}
+
+async function loadBookings(){
+  const container = document.getElementById('incomingBookings');
+  try {
+    if(!currentUser || !currentUser.id){
+      container.innerHTML = '<div style="color:var(--rose);padding:20px">Please log in as provider</div>';
+      return;
+    }
+    const res  = await fetch(`${API}/api/bookings?provider_id=${encodeURIComponent(currentUser.id)}`);
+    const data = await res.json();
+    const bookings = onlyMyProviderBookings(data.bookings || []);
+    container.innerHTML = bookings.length ? `
+      <table class="data-table">
+        <thead><tr><th>Booking ID</th><th>Check In</th><th>Check Out</th><th>Guests</th><th>Total</th><th>Your Earnings</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>${bookings.map(b=>`
+          <tr>
+            <td style="font-family:monospace;font-size:12px">${b.id?.substring(0,8)}...</td>
+            <td>${b.check_in||'N/A'}</td>
+            <td>${b.check_out||'N/A'}</td>
+            <td>${b.guests||1}</td>
+            <td>Rs ${b.total_price||0}</td>
+            <td style="color:var(--moss);font-weight:600">Rs ${b.provider_amount||0}</td>
+            <td><span class="badge ${b.status==='confirmed'?'badge-green':b.status==='pending'?'badge-gold':'badge-blue'}">${b.status}</span></td>
+            <td style="display:flex;gap:4px">
+              ${b.status==='pending_approval'||b.status==='pending'?b.discount_status==='pending'
+                ?`<button class="btn btn-sm btn-moss" onclick="confirmBooking('${b.id}',true)">✓ Accept Offer</button><button class="btn btn-sm btn-ghost" onclick="confirmBooking('${b.id}',false)">Approve Full Price</button>`
+                :`<button class="btn btn-sm btn-moss" onclick="confirmBooking('${b.id}')">✓ Accept</button>`:''}
+            </td>
+          </tr>`).join('')}
+        </tbody>
+      </table>` : '<div style="text-align:center;padding:32px;color:var(--ink3)">No bookings yet.</div>';
+  } catch(e){ container.innerHTML = '<div style="color:var(--rose);padding:20px">Cannot connect</div>'; }
+}
+
+async function confirmBooking(id, acceptDiscount){
+  try {
+    const response = await fetch(`${API}/api/bookings/${id}/approve`, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ provider_id: currentUser?.id || null, accept_discount: acceptDiscount === true })
+    });
+    const data = await response.json();
+    if(!response.ok || !data.success) throw new Error(data.error||'Could not approve booking');
+    showToast(acceptDiscount ? 'Discount offer accepted and booking approved.' : 'Booking approved.','success');
+    loadBookings();
+  } catch(e){ showToast(e.message||'Error approving booking','error'); }
+}
+
+async function loadReviews(){
+  const container = document.getElementById('reviewsList');
+  try {
+    if(!currentUser || !currentUser.id){
+      container.innerHTML = '<div style="color:var(--rose);padding:20px">Please log in as provider</div>';
+      return;
+    }
+    const res  = await fetch(`${API}/api/gigs?provider_id=${encodeURIComponent(currentUser.id)}`);
+    const data = await res.json();
+    const gigs = onlyMyProviderGigs(data.gigs || []);
+    let allReviewHtml = '';
+    for(const gig of gigs.slice(0,3)){
+      const rr   = await fetch(`${API}/api/reviews/gig/${gig.id}`);
+      const rd   = await rr.json();
+      const revs = rd.reviews || [];
+      revs.forEach(r => {
+        allReviewHtml += `
+          <div style="padding:16px;border-bottom:.5px solid var(--border)">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
+              <div>
+                <div style="font-weight:600;font-size:14px;color:var(--ink);margin-bottom:3px">${gig.title}</div>
+                <div style="font-size:13px;color:var(--gold)">⭐ ${r.rating}/5</div>
+                <div style="font-size:13.5px;color:var(--ink2);margin-top:6px;line-height:1.6">${r.comment||'No comment'}</div>
+              </div>
+              <div style="font-size:12px;color:var(--ink3);white-space:nowrap">${new Date(r.created_at).toLocaleDateString()}</div>
+            </div>
+          </div>`;
+      });
+    }
+    container.innerHTML = allReviewHtml || '<div style="text-align:center;padding:32px;color:var(--ink3)">No reviews yet.</div>';
+  } catch(e){ container.innerHTML = '<div style="color:var(--rose);padding:20px">Cannot load reviews</div>'; }
+}
+
+async function logout(){
+  try {
+    await window.RaahiAuth.logout();
+  } catch(e) {
+    showToast('Could not securely log out. Please check the server connection.','error');
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  if(currentUser){
+    document.getElementById('dsProviderName').textContent  = currentUser.name  || 'Provider';
+    document.getElementById('dsProviderEmail').textContent = currentUser.email || '';
+  }
+  loadOverview();
+});
+</script>
+<script src="js/site-navigation.js"></script>
+</body>
+</html>

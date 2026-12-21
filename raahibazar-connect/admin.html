@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="js/auth-session.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RaahiBazar Admin Panel</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=Outfit:wght@300;400;500;600&display=swap');
+
+/* ===== RESET & BASE ===== */
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Outfit',sans-serif;background:#0b0f1a;color:#e2e8f0;font-size:14px;line-height:1.6;overflow-x:hidden}
+
+/* ===== LOGIN SCREEN ===== */
+.admin-login{position:fixed;inset:0;background:linear-gradient(160deg,#0b0f1a 0%,#131b2e 100%);display:flex;align-items:center;justify-content:center;z-index:9999}
+.login-card{background:rgba(255,255,255,.04);border:.5px solid rgba(255,255,255,.1);border-radius:16px;padding:44px 40px;width:100%;max-width:400px;backdrop-filter:blur(20px)}
+.login-logo{text-align:center;margin-bottom:32px}
+.login-logo h1{font-family:'Cormorant Garamond',serif;font-size:32px;font-weight:700;color:#fff;letter-spacing:-.5px}
+.login-logo h1 span{color:#c8882a}
+.login-logo p{font-size:13px;color:rgba(255,255,255,.45);margin-top:4px}
+.login-input{width:100%;padding:12px 16px;background:rgba(255,255,255,.07);border:.5px solid rgba(255,255,255,.15);border-radius:9px;color:#fff;font-size:14px;font-family:'Outfit',sans-serif;outline:none;transition:all .2s;margin-bottom:12px}
+.login-input:focus{border-color:rgba(200,136,42,.6);background:rgba(255,255,255,.1)}
+.login-input::placeholder{color:rgba(255,255,255,.3)}
+.login-btn{width:100%;padding:13px;background:linear-gradient(135deg,#1b4d7e,#2462a0);color:#fff;border:none;border-radius:9px;font-size:15px;font-weight:500;cursor:pointer;font-family:'Outfit',sans-serif;transition:all .2s;margin-top:4px}
+.login-btn:hover{opacity:.9;transform:translateY(-1px)}
+.login-error{color:#fc8181;font-size:13px;text-align:center;margin-top:10px;display:none}
+.login-hint{font-size:12px;color:rgba(255,255,255,.3);text-align:center;margin-top:14px}
+
+/* ===== LAYOUT ===== */
+.admin-layout{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+
+/* ===== SIDEBAR ===== */
+.sidebar{background:#0d1220;border-right:.5px solid rgba(255,255,255,.07);display:flex;flex-direction:column;position:fixed;left:0;top:0;bottom:0;width:240px;overflow-y:auto;z-index:100}
+.sidebar-brand{padding:24px 20px;border-bottom:.5px solid rgba(255,255,255,.07)}
+.brand-logo{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:700;color:#fff;display:flex;align-items:center;gap:9px}
+.brand-logo span{color:#c8882a}
+.brand-sub{font-size:11px;color:rgba(255,255,255,.35);margin-top:2px;letter-spacing:.5px;text-transform:uppercase}
+.sidebar-section{padding:16px 12px 6px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:1.2px;color:rgba(255,255,255,.25)}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;cursor:pointer;transition:all .2s;margin:1px 8px;border:none;background:none;color:rgba(255,255,255,.55);font-size:13.5px;font-family:'Outfit',sans-serif;text-align:left;width:calc(100% - 16px)}
+.nav-item:hover{background:rgba(255,255,255,.06);color:#fff}
+.nav-item.active{background:linear-gradient(135deg,rgba(27,77,126,.5),rgba(27,77,126,.3));color:#fff;border:.5px solid rgba(27,77,126,.4)}
+.nav-item .ni{font-size:16px;width:20px;text-align:center;flex-shrink:0}
+.nav-item .badge{margin-left:auto;background:rgba(200,136,42,.2);color:#c8882a;font-size:10px;padding:2px 7px;border-radius:10px;font-weight:600}
+.nav-item .badge.red{background:rgba(245,101,101,.2);color:#fc8181}
+.sidebar-bottom{margin-top:auto;padding:16px 8px;border-top:.5px solid rgba(255,255,255,.07)}
+
+/* ===== MAIN ===== */
+.admin-main{margin-left:240px;display:flex;flex-direction:column;min-height:100vh;width:calc(100vw - 240px);max-width:calc(100vw - 240px);overflow:hidden}
+
+/* TOPBAR */
+.topbar{background:#0d1220;border-bottom:.5px solid rgba(255,255,255,.07);padding:0 32px;height:60px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
+.topbar-left h2{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:700;color:#fff}
+.topbar-left p{font-size:12px;color:rgba(255,255,255,.4)}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.topbar-badge{background:rgba(45,180,79,.15);color:#4ade80;border:.5px solid rgba(45,180,79,.3);padding:5px 12px;border-radius:20px;font-size:12px;font-weight:500;display:flex;align-items:center;gap:6px}
+.topbar-live-dot{width:7px;height:7px;border-radius:50%;background:#4ade80;animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.topbar-user{display:flex;align-items:center;gap:9px;padding:6px 14px;background:rgba(255,255,255,.05);border:.5px solid rgba(255,255,255,.1);border-radius:9px;cursor:pointer}
+.topbar-avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#1b4d7e,#2462a0);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:#fff}
+.topbar-name{font-size:13px;color:rgba(255,255,255,.8)}
+.refresh-btn{padding:7px 14px;background:rgba(255,255,255,.06);border:.5px solid rgba(255,255,255,.1);border-radius:8px;color:rgba(255,255,255,.6);font-size:13px;cursor:pointer;font-family:'Outfit',sans-serif;transition:all .2s}
+.refresh-btn:hover{background:rgba(255,255,255,.1);color:#fff}
+
+/* CONTENT */
+.admin-content{padding:24px 28px;flex:1;box-sizing:border-box;overflow:hidden;min-width:0}
+.panel{display:none}
+.panel.active{display:block;animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ===== STATS CARDS ===== */
+.stats-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:24px;width:100%;box-sizing:border-box}
+.stat-card{background:#0d1220;border:.5px solid rgba(255,255,255,.08);border-radius:12px;padding:18px;position:relative;overflow:hidden;cursor:pointer;transition:all .2s;min-width:0;box-sizing:border-box}
+.stat-card:hover{border-color:rgba(255,255,255,.15);transform:translateY(-2px)}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.sc-blue::before{background:linear-gradient(90deg,#1b4d7e,#2462a0)}
+.sc-gold::before{background:linear-gradient(90deg,#c8882a,#e8a84a)}
+.sc-green::before{background:linear-gradient(90deg,#2e6e45,#3d9960)}
+.sc-red::before{background:linear-gradient(90deg,#a03c32,#c94f42)}
+.stat-icon{font-size:26px;margin-bottom:12px}
+.stat-val{font-family:'Cormorant Garamond',serif;font-size:34px;font-weight:700;color:#fff;line-height:1;margin-bottom:4px}
+.stat-label{font-size:12px;color:rgba(255,255,255,.45);text-transform:uppercase;letter-spacing:.7px}
+.stat-change{font-size:12px;margin-top:8px;display:flex;align-items:center;gap:4px}
+.change-up{color:#4ade80}
+.change-down{color:#fc8181}
+
+/* ===== CHARTS ROW ===== */
+.charts-row{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:24px;width:100%;box-sizing:border-box}
+.chart-card{background:#0d1220;border:.5px solid rgba(255,255,255,.08);border-radius:12px;padding:22px}
+.cc-title{font-size:14px;font-weight:500;color:#fff;margin-bottom:4px;display:flex;align-items:center;justify-content:space-between}
+.cc-sub{font-size:12px;color:rgba(255,255,255,.4);margin-bottom:18px}
+.bar-chart{display:flex;align-items:flex-end;gap:5px;height:100px}
+.bc-bar{flex:1;border-radius:4px 4px 0 0;transition:height .6s ease;cursor:pointer;position:relative;min-width:8px}
+.bc-bar:hover{opacity:.8}
+.bc-bar .bc-tip{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;font-size:10px;padding:3px 7px;border-radius:4px;white-space:nowrap;display:none;margin-bottom:4px}
+.bc-bar:hover .bc-tip{display:block}
+.bc-labels{display:flex;gap:5px;margin-top:6px}
+.bc-label{flex:1;text-align:center;font-size:10px;color:rgba(255,255,255,.35)}
+.donut-wrap{display:flex;flex-direction:column;gap:10px}
+.donut-item{display:flex;align-items:center;gap:10px}
+.donut-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.donut-label{font-size:13px;color:rgba(255,255,255,.7);flex:1}
+.donut-pct{font-size:13px;font-weight:500;color:#fff}
+.donut-bar-wrap{flex:1;height:4px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden}
+.donut-bar-fill{height:100%;border-radius:2px;transition:width .6s ease}
+
+/* ===== DATA TABLE ===== */
+.table-card{background:#0d1220;border:.5px solid rgba(255,255,255,.08);border-radius:12px;overflow:hidden;margin-bottom:20px}
+.table-head{padding:18px 22px;border-bottom:.5px solid rgba(255,255,255,.07);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.table-head h3{font-size:15px;font-weight:500;color:#fff}
+.table-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.search-box{padding:8px 14px;background:rgba(255,255,255,.06);border:.5px solid rgba(255,255,255,.1);border-radius:8px;color:#fff;font-size:13px;font-family:'Outfit',sans-serif;outline:none;width:200px;transition:all .2s}
+.search-box:focus{border-color:rgba(27,77,126,.6);background:rgba(255,255,255,.08)}
+.search-box::placeholder{color:rgba(255,255,255,.3)}
+.filter-select{padding:8px 14px;background:rgba(255,255,255,.06);border:.5px solid rgba(255,255,255,.1);border-radius:8px;color:rgba(255,255,255,.7);font-size:13px;font-family:'Outfit',sans-serif;outline:none;cursor:pointer}
+.filter-select option{background:#0d1220}
+.action-btn{padding:7px 14px;border-radius:8px;font-size:12.5px;font-weight:500;cursor:pointer;border:none;font-family:'Outfit',sans-serif;transition:all .2s}
+.btn-approve{background:rgba(45,180,79,.15);color:#4ade80;border:.5px solid rgba(45,180,79,.3)}
+.btn-approve:hover{background:rgba(45,180,79,.25)}
+.btn-reject{background:rgba(245,101,101,.12);color:#fc8181;border:.5px solid rgba(245,101,101,.25)}
+.btn-reject:hover{background:rgba(245,101,101,.22)}
+.btn-view{background:rgba(255,255,255,.07);color:rgba(255,255,255,.7);border:.5px solid rgba(255,255,255,.12)}
+.btn-view:hover{background:rgba(255,255,255,.12);color:#fff}
+.btn-delete{background:rgba(245,101,101,.12);color:#fc8181;border:.5px solid rgba(245,101,101,.25)}
+.btn-delete:hover{background:rgba(245,101,101,.22)}
+.btn-primary-sm{background:linear-gradient(135deg,#1b4d7e,#2462a0);color:#fff;border:none}
+.btn-primary-sm:hover{opacity:.9}
+
+table{width:100%;border-collapse:collapse}
+thead tr{background:rgba(255,255,255,.04)}
+th{padding:11px 16px;text-align:left;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.7px;color:rgba(255,255,255,.4);white-space:nowrap}
+td{padding:13px 16px;border-bottom:.5px solid rgba(255,255,255,.05);color:rgba(255,255,255,.75);font-size:13.5px;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,.025)}
+.cell-bold{font-weight:500;color:#fff}
+.cell-mono{font-family:monospace;font-size:12px;color:rgba(255,255,255,.5)}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:3px 9px;border-radius:20px;font-weight:500;white-space:nowrap}
+.b-green{background:rgba(45,180,79,.12);color:#4ade80;border:.5px solid rgba(45,180,79,.2)}
+.b-gold{background:rgba(200,136,42,.12);color:#f6c65a;border:.5px solid rgba(200,136,42,.2)}
+.b-red{background:rgba(245,101,101,.12);color:#fc8181;border:.5px solid rgba(245,101,101,.2)}
+.b-blue{background:rgba(27,77,126,.2);color:#7eb8f7;border:.5px solid rgba(27,77,126,.3)}
+.b-gray{background:rgba(255,255,255,.08);color:rgba(255,255,255,.5);border:.5px solid rgba(255,255,255,.1)}
+
+/* PAGINATION */
+.table-footer{padding:14px 22px;border-top:.5px solid rgba(255,255,255,.07);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.table-info{font-size:12.5px;color:rgba(255,255,255,.4)}
+.pag-btns{display:flex;gap:5px}
+.pag-btn{width:32px;height:32px;border-radius:7px;border:.5px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:rgba(255,255,255,.6);font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.pag-btn:hover,.pag-btn.active{background:rgba(27,77,126,.4);border-color:rgba(27,77,126,.5);color:#fff}
+.pag-btn:disabled{opacity:.3;cursor:not-allowed}
+
+/* LOADING */
+.loading-row td{text-align:center;padding:40px;color:rgba(255,255,255,.35);font-size:13px}
+
+/* TOAST */
+.toast-container{position:fixed;top:20px;right:20px;z-index:9000;display:flex;flex-direction:column;gap:8px}
+.toast{background:#0d1220;border:.5px solid rgba(255,255,255,.12);border-radius:9px;padding:12px 18px;box-shadow:0 8px 32px rgba(0,0,0,.5);display:flex;align-items:center;gap:10px;font-size:13.5px;color:#fff;max-width:320px;animation:slideIn .3s ease}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+.toast.t-success{border-left:3px solid #4ade80}
+.toast.t-error{border-left:3px solid #fc8181}
+.toast.t-info{border-left:3px solid #7eb8f7}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:2000;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px)}
+.modal-overlay.open{display:flex;animation:fadeIn .2s ease}
+.modal-box{background:#0d1220;border:.5px solid rgba(255,255,255,.12);border-radius:14px;max-width:520px;width:100%;max-height:85vh;overflow-y:auto}
+.modal-head{padding:20px 24px;border-bottom:.5px solid rgba(255,255,255,.07);display:flex;align-items:center;justify-content:space-between}
+.modal-head h3{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:700;color:#fff}
+.modal-close{width:30px;height:30px;border-radius:50%;border:.5px solid rgba(255,255,255,.12);background:none;cursor:pointer;color:rgba(255,255,255,.5);font-size:18px;display:flex;align-items:center;justify-content:center}
+.modal-body{padding:24px}
+.detail-row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:.5px solid rgba(255,255,255,.06);font-size:13.5px}
+.detail-row:last-child{border-bottom:none}
+.detail-label{color:rgba(255,255,255,.45)}
+.detail-value{color:#fff;font-weight:500;text-align:right;max-width:280px;word-break:break-all}
+.modal-footer{padding:16px 24px;border-top:.5px solid rgba(255,255,255,.07);display:flex;gap:8px;justify-content:flex-end}
+
+/* OVERVIEW QUICK ACTIONS */
+.quick-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:24px;width:100%}
+.qa-card{background:#0d1220;border:.5px solid rgba(255,255,255,.08);border-radius:12px;padding:18px;text-align:center;cursor:pointer;transition:all .2s}
+.qa-card:hover{border-color:rgba(200,136,42,.4);transform:translateY(-2px)}
+.qa-icon{font-size:28px;margin-bottom:8px}
+.qa-label{font-size:13px;color:rgba(255,255,255,.6)}
+
+/* SETTINGS */
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.settings-card{background:#0d1220;border:.5px solid rgba(255,255,255,.08);border-radius:12px;padding:22px}
+.settings-card h3{font-size:15px;font-weight:500;color:#fff;margin-bottom:16px;padding-bottom:10px;border-bottom:.5px solid rgba(255,255,255,.07)}
+.setting-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:.5px solid rgba(255,255,255,.06)}
+.setting-row:last-child{border-bottom:none}
+.setting-label{font-size:13.5px;color:rgba(255,255,255,.7)}
+.setting-desc{font-size:12px;color:rgba(255,255,255,.35);margin-top:2px}
+.toggle{position:relative;width:44px;height:24px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0;position:absolute}
+.toggle-slider{position:absolute;inset:0;background:rgba(255,255,255,.15);border-radius:12px;cursor:pointer;transition:background .2s}
+.toggle-slider::before{content:'';position:absolute;width:18px;height:18px;background:#fff;border-radius:50%;top:3px;left:3px;transition:transform .2s;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.toggle input:checked+.toggle-slider{background:#1b4d7e}
+.toggle input:checked+.toggle-slider::before{transform:translateX(20px)}
+.admin-input{width:100%;padding:10px 14px;background:rgba(255,255,255,.06);border:.5px solid rgba(255,255,255,.1);border-radius:8px;color:#fff;font-size:13.5px;font-family:'Outfit',sans-serif;outline:none;margin-top:6px}
+.admin-input:focus{border-color:rgba(27,77,126,.6)}
+.save-btn{padding:9px 20px;background:linear-gradient(135deg,#1b4d7e,#2462a0);color:#fff;border:none;border-radius:8px;font-size:13.5px;font-weight:500;cursor:pointer;font-family:'Outfit',sans-serif;margin-top:14px;transition:all .2s}
+.save-btn:hover{opacity:.9}
+
+@media(max-width:900px){
+    .admin-layout{grid-template-columns:1fr}
+    .sidebar{display:none}
+    .admin-main{margin-left:0}
+    .stats-row{grid-template-columns:repeat(2,1fr)}
+    .charts-row{grid-template-columns:1fr}
+    .settings-grid{grid-template-columns:1fr}
+    .quick-actions{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ===== LOGIN SCREEN ===== -->
+<div class="admin-login" id="adminLogin">
+    <div class="login-card">
+        <div class="login-logo">
+            <h1>Raahi<span>Bazar</span></h1>
+            <p>ADMIN PANEL — RESTRICTED ACCESS</p>
+        </div>
+        <input class="login-input" type="text" id="adminUser" placeholder="Admin username" autocomplete="off">
+        <input class="login-input" type="password" id="adminPass" placeholder="Admin password" onkeypress="if(event.key==='Enter')doAdminLogin()">
+        <button class="login-btn" onclick="doAdminLogin()">Access Admin Panel</button>
+        <div class="login-error" id="loginError">Invalid credentials. Try again.</div>
+        <div class="login-hint">Default: admin / RaahiBazar2026</div>
+    </div>
+</div>
+
+<!-- ===== ADMIN LAYOUT ===== -->
+<div class="admin-layout" id="adminLayout" style="display:none">
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-logo">Raahi<span>Bazar</span></div>
+            <div class="brand-sub">Admin Panel v2.0</div>
+        </div>
+
+        <div class="sidebar-section">Overview</div>
+        <button class="nav-item active" onclick="showPanel('overview',this)">
+            <span class="ni">📊</span> Dashboard
+        </button>
+        <button class="nav-item" onclick="showPanel('analytics',this)">
+            <span class="ni">📈</span> Analytics
+        </button>
+
+        <div class="sidebar-section">Content</div>
+        <button class="nav-item" onclick="showPanel('gigs',this)">
+            <span class="ni">🏷️</span> Gigs
+            <span class="badge" id="pendingGigsBadge">0</span>
+        </button>
+        <button class="nav-item" onclick="showPanel('users',this)">
+            <span class="ni">👥</span> Users
+        </button>
+        <button class="nav-item" onclick="showPanel('bookings',this)">
+            <span class="ni">📅</span> Bookings
+            <span class="badge red" id="pendingBookingsBadge">0</span>
+        </button>
+        <button class="nav-item" onclick="showPanel('reviews',this)">
+            <span class="ni">⭐</span> Reviews
+        </button>
+
+        <div class="sidebar-section">Finance</div>
+        <button class="nav-item" onclick="showPanel('revenue',this)">
+            <span class="ni">💰</span> Revenue
+        </button>
+
+        <div class="sidebar-section">System</div>
+        <button class="nav-item" onclick="showPanel('settings',this)">
+            <span class="ni">⚙️</span> Settings
+        </button>
+
+        <div class="sidebar-bottom">
+            <button class="nav-item" onclick="adminLogout()">
+                <span class="ni">🚪</span> Log Out
+            </button>
+        </div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="admin-main">
+
+        <!-- TOPBAR -->
+        <div class="topbar">
+            <div class="topbar-left">
+                <h2 id="topbarTitle">Dashboard</h2>
+                <p id="topbarSub">Overview of RaahiBazar platform</p>
+            </div>
+            <div class="topbar-right">
+                <div class="topbar-badge">
+                    <div class="topbar-live-dot"></div>
+                    API Live
+                </div>
+                <button class="refresh-btn" onclick="refreshCurrentPanel()">Refresh</button>
+                <div class="topbar-user">
+                    <div class="topbar-avatar">A</div>
+                    <span class="topbar-name">Admin</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="admin-content">
+
+            <!-- ===== OVERVIEW PANEL ===== -->
+            <div class="panel active" id="panel-overview">
+                <div class="stats-row" id="statsRow">
+                    <div class="stat-card sc-blue">
+                        <div class="stat-icon">🏷️</div>
+                        <div class="stat-val" id="stat-gigs">...</div>
+                        <div class="stat-label">Total Gigs</div>
+                        <div class="stat-change change-up">Live from database</div>
+                    </div>
+                    <div class="stat-card sc-gold">
+                        <div class="stat-icon">👥</div>
+                        <div class="stat-val" id="stat-users">...</div>
+                        <div class="stat-label">Total Users</div>
+                        <div class="stat-change change-up">Registered accounts</div>
+                    </div>
+                    <div class="stat-card sc-green">
+                        <div class="stat-icon">📅</div>
+                        <div class="stat-val" id="stat-bookings">...</div>
+                        <div class="stat-label">Total Bookings</div>
+                        <div class="stat-change change-up">All time</div>
+                    </div>
+                    <div class="stat-card sc-red">
+                        <div class="stat-icon">💰</div>
+                        <div class="stat-val" id="stat-revenue">Rs 0</div>
+                        <div class="stat-label">Total Revenue (5%)</div>
+                        <div class="stat-change change-up">Platform earnings</div>
+                    </div>
+                </div>
+
+                <div class="quick-actions">
+                    <div class="qa-card" onclick="showPanel('gigs',document.querySelector('[onclick*=gigs]'))">
+                        <div class="qa-icon">✅</div>
+                        <div class="qa-label">Approve Gigs</div>
+                    </div>
+                    <div class="qa-card" onclick="showPanel('users',document.querySelector('[onclick*=users]'))">
+                        <div class="qa-icon">👤</div>
+                        <div class="qa-label">Manage Users</div>
+                    </div>
+                    <div class="qa-card" onclick="showPanel('bookings',document.querySelector('[onclick*=bookings]'))">
+                        <div class="qa-icon">📋</div>
+                        <div class="qa-label">View Bookings</div>
+                    </div>
+                    <div class="qa-card" onclick="showPanel('revenue',document.querySelector('[onclick*=revenue]'))">
+                        <div class="qa-icon">📊</div>
+                        <div class="qa-label">Revenue Report</div>
+                    </div>
+                </div>
+
+                <div class="charts-row">
+                    <div class="chart-card">
+                        <div class="cc-title">Gigs by Category</div>
+                        <div class="cc-sub">Distribution across all service types</div>
+                        <div class="bar-chart" id="categoryChart"></div>
+                        <div class="bc-labels" id="categoryLabels"></div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="cc-title">Gigs by Country</div>
+                        <div class="cc-sub">Top countries</div>
+                        <div class="donut-wrap" id="countryChart"></div>
+                    </div>
+                </div>
+
+                <!-- RECENT BOOKINGS -->
+                <div class="table-card">
+                    <div class="table-head">
+                        <h3>Recent Bookings</h3>
+                        <button class="action-btn btn-view" onclick="showPanel('bookings',null)">View All</button>
+                    </div>
+                    <table>
+                        <thead><tr><th>Booking ID</th><th>Customer</th><th>Gig</th><th>Amount</th><th>Fee</th><th>Status</th><th>Date</th></tr></thead>
+                        <tbody id="recentBookingsBody"><tr class="loading-row"><td colspan="7">Loading...</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ===== GIGS PANEL ===== -->
+            <div class="panel" id="panel-gigs">
+                <div class="table-card">
+                    <div class="table-head">
+                        <h3>All Gigs (<span id="gigsCount">0</span>)</h3>
+                        <div class="table-actions">
+                            <input class="search-box" type="text" placeholder="Search gigs..." id="gigSearch" oninput="filterGigsTable()">
+                            <select class="filter-select" id="gigStatusFilter" onchange="filterGigsTable()">
+                                <option value="">All Status</option>
+                                <option value="active">Active</option>
+                                <option value="inactive">Paused</option>
+                                <option value="unverified">Unverified</option>
+                            </select>
+                            <select class="filter-select" id="gigCatFilter" onchange="filterGigsTable()">
+                                <option value="">All Categories</option>
+                                <option value="hotel">Hotel</option>
+                                <option value="guide">Guide</option>
+                                <option value="transport">Transport</option>
+                                <option value="worker">Worker</option>
+                                <option value="food">Food</option>
+                                <option value="homestay">HomeStay</option>
+                            </select>
+                        </div>
+                    </div>
+                    <table>
+                        <thead><tr><th>Title</th><th>Category</th><th>Country</th><th>Price</th><th>Rating</th><th>Status</th><th>Verified</th><th>Actions</th></tr></thead>
+                        <tbody id="gigsTableBody"><tr class="loading-row"><td colspan="8">Loading gigs...</td></tr></tbody>
+                    </table>
+                    <div class="table-footer">
+                        <div class="table-info" id="gigsTableInfo">Loading...</div>
+                        <div class="pag-btns" id="gigsPag"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== USERS PANEL ===== -->
+            <div class="panel" id="panel-users">
+                <div class="table-card">
+                    <div class="table-head">
+                        <h3>All Users (<span id="usersCount">0</span>)</h3>
+                        <div class="table-actions">
+                            <input class="search-box" type="text" placeholder="Search users..." id="userSearch" oninput="filterUsersTable()">
+                            <select class="filter-select" id="userTypeFilter" onchange="filterUsersTable()">
+                                <option value="">All Types</option>
+                                <option value="customer">Customers</option>
+                                <option value="provider">Providers</option>
+                            </select>
+                        </div>
+                    </div>
+                    <table>
+                        <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Type</th><th>Country</th><th>Status</th><th>Joined</th><th>Actions</th></tr></thead>
+                        <tbody id="usersTableBody"><tr class="loading-row"><td colspan="8">Loading users...</td></tr></tbody>
+                    </table>
+                    <div class="table-footer">
+                        <div class="table-info" id="usersTableInfo">Loading...</div>
+                        <div class="pag-btns" id="usersPag"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== BOOKINGS PANEL ===== -->
+            <div class="panel" id="panel-bookings">
+                <div class="table-card">
+                    <div class="table-head">
+                        <h3>All Bookings (<span id="bookingsCount">0</span>)</h3>
+                        <div class="table-actions">
+                            <input class="search-box" type="text" placeholder="Search bookings..." id="bookingSearch" oninput="filterBookingsTable()">
+                            <select class="filter-select" id="bookingStatusFilter" onchange="filterBookingsTable()">
+                                <option value="">All Status</option>
+                                <option value="pending">Pending</option>
+                                <option value="confirmed">Confirmed</option>
+                                <option value="completed">Completed</option>
+                                <option value="cancelled">Cancelled</option>
+                            </select>
+                        </div>
+                    </div>
+                    <table>
+                        <thead><tr><th>Ref</th><th>Customer</th><th>Gig ID</th><th>Check In</th><th>Guests</th><th>Total</th><th>Fee</th><th>Status</th><th>Payment</th><th>Actions</th></tr></thead>
+                        <tbody id="bookingsTableBody"><tr class="loading-row"><td colspan="10">Loading bookings...</td></tr></tbody>
+                    </table>
+                    <div class="table-footer">
+                        <div class="table-info" id="bookingsTableInfo">Loading...</div>
+                        <div class="pag-btns" id="bookingsPag"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== REVIEWS PANEL ===== -->
+            <div class="panel" id="panel-reviews">
+                <div class="table-card">
+                    <div class="table-head">
+                        <h3>All Reviews (<span id="reviewsCount">0</span>)</h3>
+                        <div class="table-actions">
+                            <input class="search-box" type="text" placeholder="Search reviews..." id="reviewSearch" oninput="filterReviewsTable()">
+                            <select class="filter-select" id="reviewRatingFilter" onchange="filterReviewsTable()">
+                                <option value="">All Ratings</option>
+                                <option value="5">5 Stars</option>
+                                <option value="4">4 Stars</option>
+                                <option value="3">3 Stars</option>
+                                <option value="1">1-2 Stars</option>
+                            </select>
+                        </div>
+                    </div>
+                    <table>
+                        <thead><tr><th>Gig ID</th><th>Rating</th><th>Comment</th><th>Date</th><th>Actions</th></tr></thead>
+                        <tbody id="reviewsTableBody"><tr class="loading-row"><td colspan="5">Loading reviews...</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ===== REVENUE PANEL ===== -->
+            <div class="panel" id="panel-revenue">
+                <div class="stats-row" style="grid-template-columns:repeat(3,1fr)">
+                    <div class="stat-card sc-green">
+                        <div class="stat-icon">💰</div>
+                        <div class="stat-val" id="rev-total">Rs 0</div>
+                        <div class="stat-label">Total Platform Revenue</div>
+                    </div>
+                    <div class="stat-card sc-blue">
+                        <div class="stat-icon">📅</div>
+                        <div class="stat-val" id="rev-bookings">0</div>
+                        <div class="stat-label">Paid Bookings</div>
+                    </div>
+                    <div class="stat-card sc-gold">
+                        <div class="stat-icon">📊</div>
+                        <div class="stat-val" id="rev-avg">Rs 0</div>
+                        <div class="stat-label">Avg Fee per Booking</div>
+                    </div>
+                </div>
+                <div class="table-card">
+                    <div class="table-head"><h3>Revenue Breakdown</h3></div>
+                    <table>
+                        <thead><tr><th>Booking Ref</th><th>Gig</th><th>Total Paid</th><th>Platform Fee (5%)</th><th>Provider Got</th><th>Payment Method</th><th>Status</th></tr></thead>
+                        <tbody id="revenueTableBody"><tr class="loading-row"><td colspan="7">Loading...</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ===== ANALYTICS PANEL ===== -->
+            <div class="panel" id="panel-analytics">
+                <div class="stats-row">
+                    <div class="stat-card sc-blue">
+                        <div class="stat-icon">🌍</div>
+                        <div class="stat-val" id="ana-countries">0</div>
+                        <div class="stat-label">Countries Active</div>
+                    </div>
+                    <div class="stat-card sc-gold">
+                        <div class="stat-icon">⭐</div>
+                        <div class="stat-val" id="ana-avg-rating">0.0</div>
+                        <div class="stat-label">Avg Gig Rating</div>
+                    </div>
+                    <div class="stat-card sc-green">
+                        <div class="stat-icon">✅</div>
+                        <div class="stat-val" id="ana-verified">0</div>
+                        <div class="stat-label">Verified Gigs</div>
+                    </div>
+                    <div class="stat-card sc-red">
+                        <div class="stat-icon">👤</div>
+                        <div class="stat-val" id="ana-providers">0</div>
+                        <div class="stat-label">Providers</div>
+                    </div>
+                </div>
+                <div class="charts-row">
+                    <div class="chart-card">
+                        <div class="cc-title">Top Rated Gigs</div>
+                        <div class="cc-sub">Highest rated services on platform</div>
+                        <div id="topGigsList" style="margin-top:8px"></div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="cc-title">User Types</div>
+                        <div class="cc-sub">Customer vs Provider breakdown</div>
+                        <div class="donut-wrap" id="userTypeChart" style="margin-top:12px"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== SETTINGS PANEL ===== -->
+            <div class="panel" id="panel-settings">
+                <div class="settings-grid">
+                    <div class="settings-card">
+                        <h3>Platform Settings</h3>
+                        <div class="setting-row">
+                            <div><div class="setting-label">Platform Fee</div><div class="setting-desc">% charged on every booking</div></div>
+                            <input class="admin-input" type="number" value="5" style="width:80px;text-align:center">
+                        </div>
+                        <div class="setting-row">
+                            <div><div class="setting-label">Allow new registrations</div></div>
+                            <label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label>
+                        </div>
+                        <div class="setting-row">
+                            <div><div class="setting-label">Require gig approval</div><div class="setting-desc">Manually approve all new gigs</div></div>
+                            <label class="toggle"><input type="checkbox"><span class="toggle-slider"></span></label>
+                        </div>
+                        <div class="setting-row">
+                            <div><div class="setting-label">Maintenance mode</div><div class="setting-desc">Temporarily close the website</div></div>
+                            <label class="toggle"><input type="checkbox"><span class="toggle-slider"></span></label>
+                        </div>
+                        <button class="save-btn" onclick="toast('Settings saved!','t-success')">Save Settings</button>
+                    </div>
+                    <div class="settings-card">
+                        <h3>Admin Account</h3>
+                        <div class="setting-desc">Admin credentials are configured on the server and are never stored in this browser.</div>
+                    </div>
+                    <div class="settings-card">
+                        <h3>API Configuration</h3>
+                        <div style="margin-bottom:14px">
+                            <div class="setting-label" style="margin-bottom:4px">Backend URL</div>
+                            <input class="admin-input" type="text" value="" placeholder="http://localhost:5000 (or same origin)" id="backendUrl">
+                        </div>
+                        <div class="setting-row">
+                            <div><div class="setting-label">API Status</div></div>
+                            <span id="apiStatus" class="badge b-green">Connected</span>
+                        </div>
+                        <button class="save-btn" onclick="testApiConnection()">Test Connection</button>
+                    </div>
+                    <div class="settings-card">
+                        <h3>Content Policy</h3>
+                        <div class="setting-row">
+                            <div><div class="setting-label">Block adult content</div></div>
+                            <label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label>
+                        </div>
+                        <div class="setting-row">
+                            <div><div class="setting-label">Auto-ban flagged users</div></div>
+                            <label class="toggle"><input type="checkbox"><span class="toggle-slider"></span></label>
+                        </div>
+                        <div class="setting-row">
+                            <div><div class="setting-label">Require phone verification</div></div>
+                            <label class="toggle"><input type="checkbox"><span class="toggle-slider"></span></label>
+                        </div>
+                        <button class="save-btn" onclick="toast('Policy saved!','t-success')">Save Policy</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="modal-overlay" id="detailModal">
+    <div class="modal-box">
+        <div class="modal-head">
+            <h3 id="modalTitle">Details</h3>
+            <button class="modal-close" onclick="closeModal()">x</button>
+        </div>
+        <div class="modal-body" id="modalBody"></div>
+        <div class="modal-footer" id="modalFooter"></div>
+    </div>
+</div>
+
+<script>
+var B = ((location.protocol==='file:'||/^550\d$/.test(location.port))?'http://localhost:5000':'');
+
+
+
+// All data stored here
+var allGigs=[], allUsers=[], allBookings=[], allReviews=[];
+var currentPanel = 'overview';
+
+// ===== LOGIN =====
+
+document.getElementById('adminPass').addEventListener('keypress', function(e){ if(e.key==='Enter') doAdminLogin(); });
+
+function adminLogout(){
+    document.getElementById('adminLogin').style.display  = 'flex';
+    document.getElementById('adminLayout').style.display = 'none';
+    document.getElementById('adminUser').value = '';
+    document.getElementById('adminPass').value = '';
+}
+
+// ===== TOAST =====
+function toast(msg, type, duration){
+    duration = duration || 3500;
+    var icons = {'t-success':'ok','t-error':'!','t-info':'i'};
+    var t = document.createElement('div');
+    t.className = 'toast ' + type;
+    t.innerHTML = '<span>['+icons[type]+']</span><span>'+msg+'</span>';
+    document.getElementById('toastContainer').appendChild(t);
+    setTimeout(function(){ t.remove(); }, duration);
+}
+
+// ===== PANEL NAVIGATION =====
+var PANEL_TITLES = {
+    overview:'Dashboard', gigs:'Gigs Management', users:'Users Management',
+    bookings:'Bookings Management', reviews:'Reviews', revenue:'Revenue & Finance',
+    analytics:'Analytics', settings:'Settings'
+};
+
+function showPanel(panelId, btn){
+    document.querySelectorAll('.panel').forEach(function(p){ p.classList.remove('active'); });
+    document.querySelectorAll('.nav-item').forEach(function(n){ n.classList.remove('active'); });
+    document.getElementById('panel-'+panelId).classList.add('active');
+    if(btn) btn.classList.add('active');
+    currentPanel = panelId;
+    document.getElementById('topbarTitle').textContent = PANEL_TITLES[panelId] || panelId;
+    document.getElementById('topbarSub').textContent   = 'RaahiBazar Admin — ' + PANEL_TITLES[panelId];
+    // Load data for panel
+    if(panelId==='overview')  loadOverview();
+    if(panelId==='gigs')      loadGigsPanel();
+    if(panelId==='users')     loadUsersPanel();
+    if(panelId==='bookings')  loadBookingsPanel();
+    if(panelId==='reviews')   loadReviewsPanel();
+    if(panelId==='revenue')   loadRevenuePanel();
+    if(panelId==='analytics') loadAnalyticsPanel();
+}
+
+function refreshCurrentPanel(){ showPanel(currentPanel, null); }
+
+// ===== FETCH HELPERS =====
+async function apiFetch(endpoint){
+    var res  = await fetch(B + endpoint);
+    var data = await res.json();
+    return data;
+}
+
+// ===== LOAD OVERVIEW =====
+async function loadOverview(){
+    try {
+        var [gd, ud, bd] = await Promise.all([
+            apiFetch('/api/gigs'),
+            apiFetch('/api/users'),
+            apiFetch('/api/bookings')
+        ]);
+        allGigs     = gd.gigs     || [];
+        allUsers    = ud.users    || [];
+        allBookings = bd.bookings || [];
+
+        // Stats
+        document.getElementById('stat-gigs').textContent     = allGigs.length;
+        document.getElementById('stat-users').textContent    = allUsers.length;
+        document.getElementById('stat-bookings').textContent = allBookings.length;
+
+        // Revenue
+        var totalFee = allBookings.reduce(function(s,b){ return s + (parseFloat(b.platform_fee)||0); }, 0);
+        document.getElementById('stat-revenue').textContent = 'Rs ' + totalFee.toFixed(2);
+
+        // Badges
+        var pendingGigs = allGigs.filter(function(g){ return !g.is_verified; }).length;
+        var pendingBook = allBookings.filter(function(b){ return b.status==='pending'; }).length;
+        document.getElementById('pendingGigsBadge').textContent     = pendingGigs;
+        document.getElementById('pendingBookingsBadge').textContent = pendingBook;
+
+        // Category chart
+        drawCategoryChart();
+        drawCountryChart();
+
+        // Recent bookings
+        drawRecentBookings();
+
+    } catch(e){
+        toast('Cannot connect to Flask API. Make sure it is running.','t-error');
+    }
+}
+
+function drawCategoryChart(){
+    var cats = {};
+    allGigs.forEach(function(g){ cats[g.category] = (cats[g.category]||0)+1; });
+    var colors = {hotel:'#1b4d7e',guide:'#c8882a',transport:'#2e6e45',homestay:'#a03c32',worker:'#be8c14',food:'#6040a0',other:'#888'};
+    var entries = Object.entries(cats).sort(function(a,b){return b[1]-a[1];}).slice(0,8);
+    var max = Math.max.apply(null, entries.map(function(e){return e[1];}));
+    var chart  = document.getElementById('categoryChart');
+    var labels = document.getElementById('categoryLabels');
+    if(!chart) return;
+    chart.innerHTML = entries.map(function(e){
+        var pct = max>0 ? (e[1]/max*100) : 0;
+        var cl  = colors[e[0]] || '#888';
+        return '<div class="bc-bar" style="height:'+pct+'%;background:'+cl+';border-radius:4px 4px 0 0">'
+            +'<div class="bc-tip">'+e[0]+': '+e[1]+'</div></div>';
+    }).join('');
+    labels.innerHTML = entries.map(function(e){
+        return '<div class="bc-label">'+e[0].substring(0,5)+'</div>';
+    }).join('');
+}
+
+function drawCountryChart(){
+    var countries = {};
+    allGigs.forEach(function(g){ countries[g.country]=(countries[g.country]||0)+1; });
+    var entries = Object.entries(countries).sort(function(a,b){return b[1]-a[1];}).slice(0,5);
+    var total   = entries.reduce(function(s,e){return s+e[1];},0);
+    var colors  = ['#1b4d7e','#c8882a','#2e6e45','#a03c32','#be8c14'];
+    var chart   = document.getElementById('countryChart');
+    if(!chart) return;
+    chart.innerHTML = entries.map(function(e,i){
+        var pct = total>0 ? Math.round(e[1]/total*100) : 0;
+        return '<div class="donut-item">'
+            +'<div class="donut-dot" style="background:'+colors[i%colors.length]+'"></div>'
+            +'<div class="donut-label">'+e[0]+'</div>'
+            +'<div class="donut-bar-wrap"><div class="donut-bar-fill" style="width:'+pct+'%;background:'+colors[i%colors.length]+'"></div></div>'
+            +'<div class="donut-pct">'+pct+'%</div></div>';
+    }).join('');
+}
+
+function drawRecentBookings(){
+    var tbody = document.getElementById('recentBookingsBody');
+    if(!tbody) return;
+    var recent = allBookings.slice(0,8);
+    if(!recent.length){ tbody.innerHTML='<tr class="loading-row"><td colspan="7">No bookings yet</td></tr>'; return; }
+    tbody.innerHTML = recent.map(function(b){
+        var ref = 'RHK-'+(b.id||'').substring(0,8).toUpperCase();
+        var sClass = b.status==='confirmed'?'b-green':b.status==='pending'?'b-gold':b.status==='cancelled'?'b-red':'b-gray';
+        var date = b.created_at ? b.created_at.substring(0,10) : 'N/A';
+        return '<tr>'
+            +'<td><span class="cell-mono">'+ref+'</span></td>'
+            +'<td><span class="cell-bold">'+(b.customer_name||b.customer_id?.substring(0,8)||'N/A')+'</span></td>'
+            +'<td><span class="cell-mono">'+(b.gig_id||'').substring(0,8)+'...</span></td>'
+            +'<td><span class="cell-bold">Rs '+(b.total_price||0)+'</span></td>'
+            +'<td style="color:#4ade80">Rs '+(b.platform_fee||0)+'</td>'
+            +'<td><span class="badge '+sClass+'">'+b.status+'</span></td>'
+            +'<td>'+date+'</td>'
+            +'</tr>';
+    }).join('');
+}
+
+// ===== GIGS PANEL =====
+var gigsPage=1, GIG_PP=10, filteredGigs=[];
+
+async function loadGigsPanel(){
+    var tbody = document.getElementById('gigsTableBody');
+    tbody.innerHTML='<tr class="loading-row"><td colspan="8">Loading gigs...</td></tr>';
+    try {
+        var data = await apiFetch('/api/gigs');
+        allGigs  = data.gigs || [];
+        document.getElementById('gigsCount').textContent = allGigs.length;
+        filteredGigs = allGigs;
+        renderGigsTable();
+    } catch(e){ tbody.innerHTML='<tr class="loading-row"><td colspan="8">Error loading gigs</td></tr>'; }
+}
+
+function filterGigsTable(){
+    var q    = document.getElementById('gigSearch').value.toLowerCase();
+    var stat = document.getElementById('gigStatusFilter').value;
+    var cat  = document.getElementById('gigCatFilter').value;
+    filteredGigs = allGigs.filter(function(g){
+        if(q && !(g.title+' '+g.city+' '+g.country).toLowerCase().includes(q)) return false;
+        if(stat==='active'   && !g.is_active) return false;
+        if(stat==='inactive' && g.is_active) return false;
+        if(stat==='unverified' && g.is_verified) return false;
+        if(cat && g.category !== cat) return false;
+        return true;
+    });
+    gigsPage=1;
+    renderGigsTable();
+}
+
+function renderGigsTable(){
+    var tbody = document.getElementById('gigsTableBody');
+    var start = (gigsPage-1)*GIG_PP;
+    var page  = filteredGigs.slice(start, start+GIG_PP);
+    document.getElementById('gigsTableInfo').textContent = 'Showing '+(start+1)+'-'+Math.min(start+GIG_PP,filteredGigs.length)+' of '+filteredGigs.length;
+    if(!page.length){ tbody.innerHTML='<tr class="loading-row"><td colspan="8">No gigs found</td></tr>'; return; }
+    tbody.innerHTML = page.map(function(g){
+        var vClass = g.is_verified?'b-green':'b-gold';
+        var vText  = g.is_verified?'Verified':'Unverified';
+        var aClass = g.is_active?'b-green':'b-gray';
+        var aText  = g.is_active?'Active':'Paused';
+        return '<tr>'
+            +'<td><span class="cell-bold">'+g.title+'</span></td>'
+            +'<td><span class="badge b-blue">'+g.category+'</span></td>'
+            +'<td>'+g.country+'</td>'
+            +'<td>Rs '+g.price+' '+g.price_unit+'</td>'
+            +'<td>'+renderStars(g.rating||0)+' '+(g.rating||0)+'</td>'
+            +'<td><span class="badge '+aClass+'">'+aText+'</span></td>'
+            +'<td><span class="badge '+vClass+'">'+vText+'</span></td>'
+            +'<td style="display:flex;gap:5px;flex-wrap:wrap">'
+            +(!g.is_verified?'<button class="action-btn btn-approve" onclick="verifyGig(\''+g.id+'\')">Verify</button>':'')
+            +'<button class="action-btn btn-view" onclick="viewGig(\''+g.id+'\')">View</button>'
+            +'<button class="action-btn btn-delete" onclick="deleteGig(\''+g.id+'\',\''+g.title.replace(/'/g,'')+'\')">Delete</button>'
+            +'</td></tr>';
+    }).join('');
+    // Pagination
+    renderPag('gigsPag', gigsPage, Math.ceil(filteredGigs.length/GIG_PP), function(p){gigsPage=p;renderGigsTable();});
+}
+
+function renderStars(rating){
+    var s='';
+    for(var i=0;i<5;i++) s+=i<Math.floor(rating)?'★':'☆';
+    return '<span style="color:#c8882a;font-size:13px">'+s+'</span>';
+}
+
+async function verifyGig(id){
+    try {
+        await fetch(B+'/api/gigs/'+id, {method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({is_verified:true})});
+        toast('Gig verified!','t-success');
+        loadGigsPanel();
+    } catch(e){ toast('Error verifying gig','t-error'); }
+}
+
+async function deleteGig(id, title){
+    if(!confirm('Delete "'+title+'"? This cannot be undone.')) return;
+    try {
+        await fetch(B+'/api/gigs/'+id, {method:'DELETE'});
+        toast('Gig deleted','t-success');
+        loadGigsPanel();
+    } catch(e){ toast('Error deleting gig','t-error'); }
+}
+
+function viewGig(id){
+    var g = allGigs.find(function(g){return g.id===id;});
+    if(!g) return;
+    openModal('Gig Details', [
+        {l:'Title',    v:g.title},
+        {l:'Category', v:g.category},
+        {l:'Country',  v:g.country},
+        {l:'City',     v:g.city},
+        {l:'Price',    v:'Rs '+g.price+' '+g.price_unit},
+        {l:'Rating',   v:g.rating+' ('+g.review_count+' reviews)'},
+        {l:'Verified', v:g.is_verified?'Yes':'No'},
+        {l:'Active',   v:g.is_active?'Yes':'No'},
+        {l:'Website',  v:g.website_url||'None'},
+        {l:'Description',v:(g.description||'').substring(0,200)},
+    ], [
+        {label:'Verify',onclick:'verifyGig("'+id+'")',cls:'btn-approve'},
+        {label:'Delete',onclick:'deleteGig("'+id+'","'+g.title.replace(/"/g,'')+'")' ,cls:'btn-delete'},
+    ]);
+}
+
+// ===== USERS PANEL =====
+var usersPage=1, USER_PP=10, filteredUsers=[];
+
+async function loadUsersPanel(){
+    var tbody = document.getElementById('usersTableBody');
+    tbody.innerHTML='<tr class="loading-row"><td colspan="8">Loading users...</td></tr>';
+    try {
+        var data = await apiFetch('/api/users');
+        allUsers  = data.users || [];
+        document.getElementById('usersCount').textContent = allUsers.length;
+        filteredUsers = allUsers;
+        renderUsersTable();
+    } catch(e){ tbody.innerHTML='<tr class="loading-row"><td colspan="8">Error loading users</td></tr>'; }
+}
+
+function filterUsersTable(){
+    var q    = document.getElementById('userSearch').value.toLowerCase();
+    var type = document.getElementById('userTypeFilter').value;
+    filteredUsers = allUsers.filter(function(u){
+        if(q && !(u.name+' '+u.email+' '+(u.country||'')).toLowerCase().includes(q)) return false;
+        if(type && u.user_type !== type) return false;
+        return true;
+    });
+    usersPage=1;
+    renderUsersTable();
+}
+
+function renderUsersTable(){
+    var tbody = document.getElementById('usersTableBody');
+    var start = (usersPage-1)*USER_PP;
+    var page  = filteredUsers.slice(start, start+USER_PP);
+    document.getElementById('usersTableInfo').textContent = 'Showing '+(start+1)+'-'+Math.min(start+USER_PP,filteredUsers.length)+' of '+filteredUsers.length;
+    if(!page.length){ tbody.innerHTML='<tr class="loading-row"><td colspan="8">No users found</td></tr>'; return; }
+    tbody.innerHTML = page.map(function(u){
+        var tClass = u.user_type==='provider'?'b-gold':'b-blue';
+        var vClass = u.is_verified?'b-green':'b-gray';
+        var date   = u.created_at?u.created_at.substring(0,10):'N/A';
+        var statusBadge = u.is_blocked
+            ? '<span class="badge b-red">Blocked (' + (u.strike_count || 0) + ' strikes)</span>'
+            : '<span class="badge b-green">Active</span>';
+        var blockBtn = u.is_blocked
+            ? '<button class="action-btn" style="background:#2e6e45;color:#fff" onclick="unblockUser(\'' + u.id + '\',\'' + u.name.replace(/'/g,'') + '\')">Unblock</button>'
+            : '<button class="action-btn" style="background:#a03c32;color:#fff" onclick="blockUser(\'' + u.id + '\',\'' + u.name.replace(/'/g,'') + '\')">Block</button>';
+        return '<tr>'
+            +'<td><span class="cell-bold">'+u.name+'</span></td>'
+            +'<td><span class="cell-mono">'+u.email+'</span></td>'
+            +'<td>'+(u.phone||'N/A')+'</td>'
+            +'<td><span class="badge '+tClass+'">'+u.user_type+'</span></td>'
+            +'<td>'+(u.country||'N/A')+'</td>'
+            +'<td>'+statusBadge+'</td>'
+            +'<td>'+date+'</td>'
+            +'<td style="display:flex;gap:5px"><button class="action-btn btn-view" onclick="viewUser(\''+u.id+'\')">View</button>'+blockBtn+'<button class="action-btn btn-delete" onclick="deleteUser(\''+u.id+'\',\''+u.name.replace(/'/g,'')+'\')">Delete</button></td>'
+            +'</tr>';
+    }).join('');
+    renderPag('usersPag', usersPage, Math.ceil(filteredUsers.length/USER_PP), function(p){usersPage=p;renderUsersTable();});
+}
+
+function viewUser(id){
+    var u = allUsers.find(function(u){return u.id===id;});
+    if(!u) return;
+    openModal('User Details',[
+        {l:'Name',      v:u.name},
+        {l:'Email',     v:u.email},
+        {l:'Phone',     v:u.phone||'N/A'},
+        {l:'Type',      v:u.user_type},
+        {l:'Country',   v:u.country||'N/A'},
+        {l:'Verified',  v:u.is_verified?'Yes':'No'},
+        {l:'Joined',    v:(u.created_at||'').substring(0,10)},
+        {l:'User ID',   v:u.id},
+    ],[]);
+}
+
+// ===== BOOKINGS PANEL =====
+var bookingsPage=1, BOOK_PP=10, filteredBookings=[];
+
+async function loadBookingsPanel(){
+    var tbody = document.getElementById('bookingsTableBody');
+    tbody.innerHTML='<tr class="loading-row"><td colspan="10">Loading bookings...</td></tr>';
+    try {
+        var data = await apiFetch('/api/bookings');
+        allBookings = data.bookings || [];
+        document.getElementById('bookingsCount').textContent = allBookings.length;
+        filteredBookings = allBookings;
+        renderBookingsTable();
+    } catch(e){ tbody.innerHTML='<tr class="loading-row"><td colspan="10">Error loading bookings</td></tr>'; }
+}
+
+function filterBookingsTable(){
+    var q    = document.getElementById('bookingSearch').value.toLowerCase();
+    var stat = document.getElementById('bookingStatusFilter').value;
+    filteredBookings = allBookings.filter(function(b){
+        if(q && !(b.id+' '+(b.customer_name||'')+' '+(b.gig_id||'')).toLowerCase().includes(q)) return false;
+        if(stat && b.status !== stat) return false;
+        return true;
+    });
+    bookingsPage=1;
+    renderBookingsTable();
+}
+
+function renderBookingsTable(){
+    var tbody = document.getElementById('bookingsTableBody');
+    var start = (bookingsPage-1)*BOOK_PP;
+    var page  = filteredBookings.slice(start,start+BOOK_PP);
+    document.getElementById('bookingsTableInfo').textContent = 'Showing '+(start+1)+'-'+Math.min(start+BOOK_PP,filteredBookings.length)+' of '+filteredBookings.length;
+    if(!page.length){ tbody.innerHTML='<tr class="loading-row"><td colspan="10">No bookings found</td></tr>'; return; }
+    tbody.innerHTML = page.map(function(b){
+        var ref    = 'RHK-'+(b.id||'').substring(0,8).toUpperCase();
+        var sClass = b.status==='confirmed'?'b-green':b.status==='pending'?'b-gold':b.status==='cancelled'?'b-red':'b-gray';
+        var pClass = b.payment_status==='paid'?'b-green':b.payment_status==='refunded'?'b-blue':'b-gold';
+        return '<tr>'
+            +'<td><span class="cell-mono">'+ref+'</span></td>'
+            +'<td>'+(b.customer_name||b.customer_id?.substring(0,8)||'N/A')+'</td>'
+            +'<td><span class="cell-mono">'+(b.gig_id||'').substring(0,8)+'</span></td>'
+            +'<td>'+(b.check_in||'N/A')+'</td>'
+            +'<td>'+(b.guests||1)+'</td>'
+            +'<td><span class="cell-bold">Rs '+(b.total_price||0)+'</span></td>'
+            +'<td style="color:#4ade80">Rs '+(b.platform_fee||0)+'</td>'
+            +'<td><span class="badge '+sClass+'">'+b.status+'</span></td>'
+            +'<td><span class="badge '+pClass+'">'+(b.payment_status||'unpaid')+'</span></td>'
+            +'<td style="display:flex;gap:4px;flex-wrap:wrap">'
+            +((b.status==='pending'||b.status==='pending_approval'||b.status==='pending_payment')?'<button class="action-btn btn-approve" onclick="confirmBooking(\''+b.id+'\')">✓ Accept</button>':'')
+            +(b.status!=='cancelled'&&b.status!=='completed'?'<button class="action-btn btn-reject" onclick="cancelBooking(\''+b.id+'\')">Cancel</button>':'')
+            +'<button class="action-btn btn-view" onclick="viewBooking(\''+b.id+'\')">View</button>'
+            +'</td></tr>';
+    }).join('');
+    renderPag('bookingsPag', bookingsPage, Math.ceil(filteredBookings.length/BOOK_PP), function(p){bookingsPage=p;renderBookingsTable();});
+}
+
+async function confirmBooking(id){
+    try {
+        var res = await fetch(B+'/api/bookings/'+id+'/approve',{method:'POST'});
+        var data = await res.json();
+        if(!data.success){
+            await fetch(B+'/api/bookings/'+id+'/confirm',{method:'POST'});
+        }
+        toast('Booking accepted!','t-success');
+        loadBookingsPanel();
+    } catch(e){ toast('Error','t-error'); }
+}
+
+async function cancelBooking(id){
+    if(!confirm('Cancel this booking?')) return;
+    try {
+        await fetch(B+'/api/bookings/'+id+'/cancel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({reason:'Cancelled by admin'})});
+        toast('Booking cancelled','t-info');
+        loadBookingsPanel();
+    } catch(e){ toast('Error','t-error'); }
+}
+
+function viewBooking(id){
+    var b = allBookings.find(function(b){return b.id===id;});
+    if(!b) return;
+    openModal('Booking Details',[
+        {l:'Reference',     v:'RHK-'+b.id.substring(0,8).toUpperCase()},
+        {l:'Customer Name', v:b.customer_name||'N/A'},
+        {l:'Customer Phone',v:b.customer_phone||'N/A'},
+        {l:'Gig ID',        v:b.gig_id||'N/A'},
+        {l:'Check In',      v:b.check_in||'N/A'},
+        {l:'Check Out',     v:b.check_out||'N/A'},
+        {l:'Guests',        v:b.guests||1},
+        {l:'Total Paid',    v:'Rs '+(b.total_price||0)},
+        {l:'Platform Fee',  v:'Rs '+(b.platform_fee||0)},
+        {l:'Provider Gets', v:'Rs '+(b.provider_amount||0)},
+        {l:'Status',        v:b.status},
+        {l:'Payment',       v:b.payment_status+' via '+(b.payment_method||'N/A')},
+        {l:'Special Req.',  v:b.special_requests||'None'},
+    ],[]);
+}
+
+// ===== REVIEWS PANEL =====
+async function loadReviewsPanel(){
+    var tbody = document.getElementById('reviewsTableBody');
+    tbody.innerHTML='<tr class="loading-row"><td colspan="5">Loading reviews...</td></tr>';
+    try {
+        var data = await apiFetch('/api/gigs');
+        allGigs  = data.gigs || [];
+        var reviews = [];
+        // Collect all reviews
+        for(var i=0;i<Math.min(allGigs.length,5);i++){
+            try {
+                var rd = await apiFetch('/api/reviews/gig/'+allGigs[i].id);
+                (rd.reviews||[]).forEach(function(r){ reviews.push({...r, gig_title:allGigs[i].title}); });
+            } catch(e){}
+        }
+        allReviews = reviews;
+        document.getElementById('reviewsCount').textContent = reviews.length;
+        renderReviewsTable();
+    } catch(e){ tbody.innerHTML='<tr class="loading-row"><td colspan="5">Error loading reviews</td></tr>'; }
+}
+
+function filterReviewsTable(){
+    var q      = document.getElementById('reviewSearch').value.toLowerCase();
+    var rating = document.getElementById('reviewRatingFilter').value;
+    var reviews = allReviews.filter(function(r){
+        if(q && !((r.comment||'')+' '+(r.gig_title||'')).toLowerCase().includes(q)) return false;
+        if(rating && parseInt(r.rating) !== parseInt(rating)) return false;
+        return true;
+    });
+    renderReviewsTable(reviews);
+}
+
+function renderReviewsTable(reviews){
+    reviews = reviews || allReviews;
+    var tbody = document.getElementById('reviewsTableBody');
+    if(!reviews.length){ tbody.innerHTML='<tr class="loading-row"><td colspan="5">No reviews found</td></tr>'; return; }
+    tbody.innerHTML = reviews.map(function(r){
+        var stars = ''; for(var i=0;i<5;i++) stars+=i<r.rating?'★':'☆';
+        var date  = (r.created_at||'').substring(0,10);
+        return '<tr>'
+            +'<td><span class="cell-mono">'+(r.gig_title||(r.gig_id||'').substring(0,8))+'</span></td>'
+            +'<td><span style="color:#c8882a">'+stars+'</span> '+r.rating+'/5</td>'
+            +'<td style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(r.comment||'No comment')+'</td>'
+            +'<td>'+date+'</td>'
+            +'<td><button class="action-btn btn-delete" onclick="deleteReview(\''+r.id+'\')">Delete</button></td>'
+            +'</tr>';
+    }).join('');
+}
+
+async function deleteReview(id){
+    if(!confirm('Delete this review?')) return;
+    try {
+        await fetch(B+'/api/reviews/'+id,{method:'DELETE'});
+        toast('Review deleted','t-success');
+        loadReviewsPanel();
+    } catch(e){ toast('Error','t-error'); }
+}
+
+// ===== REVENUE PANEL =====
+async function loadRevenuePanel(){
+    try {
+        var data   = await apiFetch('/api/bookings');
+        allBookings = data.bookings || [];
+        var paid   = allBookings.filter(function(b){return b.payment_status==='paid';});
+        var total  = allBookings.reduce(function(s,b){return s+(parseFloat(b.platform_fee)||0);},0);
+        var avg    = paid.length>0 ? total/paid.length : 0;
+        document.getElementById('rev-total').textContent    = 'Rs '+total.toFixed(2);
+        document.getElementById('rev-bookings').textContent = paid.length;
+        document.getElementById('rev-avg').textContent      = 'Rs '+avg.toFixed(2);
+        var tbody = document.getElementById('revenueTableBody');
+        if(!allBookings.length){ tbody.innerHTML='<tr class="loading-row"><td colspan="7">No bookings yet</td></tr>'; return; }
+        tbody.innerHTML = allBookings.map(function(b){
+            var ref    = 'RHK-'+(b.id||'').substring(0,8).toUpperCase();
+            var pClass = b.payment_status==='paid'?'b-green':'b-gold';
+            return '<tr>'
+                +'<td><span class="cell-mono">'+ref+'</span></td>'
+                +'<td><span class="cell-mono">'+(b.gig_id||'').substring(0,12)+'</span></td>'
+                +'<td>Rs '+(b.total_price||0)+'</td>'
+                +'<td style="color:#4ade80;font-weight:600">Rs '+(b.platform_fee||0)+'</td>'
+                +'<td>Rs '+(b.provider_amount||0)+'</td>'
+                +'<td>'+(b.payment_method||'N/A')+'</td>'
+                +'<td><span class="badge '+pClass+'">'+(b.payment_status||'unpaid')+'</span></td>'
+                +'</tr>';
+        }).join('');
+    } catch(e){ toast('Error loading revenue','t-error'); }
+}
+
+// ===== ANALYTICS PANEL =====
+async function loadAnalyticsPanel(){
+    try {
+        var [gd,ud] = await Promise.all([apiFetch('/api/gigs'), apiFetch('/api/users')]);
+        allGigs  = gd.gigs  || [];
+        allUsers = ud.users || [];
+        var countries = [...new Set(allGigs.map(function(g){return g.country;}))].length;
+        var avgRating = allGigs.length>0 ? (allGigs.reduce(function(s,g){return s+(g.rating||0);},0)/allGigs.length).toFixed(1) : 0;
+        var verified  = allGigs.filter(function(g){return g.is_verified;}).length;
+        var providers = allUsers.filter(function(u){return u.user_type==='provider';}).length;
+        document.getElementById('ana-countries').textContent  = countries;
+        document.getElementById('ana-avg-rating').textContent = avgRating;
+        document.getElementById('ana-verified').textContent   = verified;
+        document.getElementById('ana-providers').textContent  = providers;
+        // Top gigs
+        var topGigs = [...allGigs].sort(function(a,b){return (b.rating||0)-(a.rating||0);}).slice(0,5);
+        var topEl   = document.getElementById('topGigsList');
+        if(topEl) topEl.innerHTML = topGigs.map(function(g,i){
+            var stars=''; for(var s=0;s<5;s++) stars+=s<Math.floor(g.rating||0)?'★':'☆';
+            return '<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:.5px solid rgba(255,255,255,.06)">'
+                +'<span style="font-family:monospace;color:rgba(255,255,255,.4);font-size:13px">#'+(i+1)+'</span>'
+                +'<div style="flex:1;min-width:0"><div style="font-size:13.5px;font-weight:500;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+g.title+'</div>'
+                +'<div style="font-size:12px;color:rgba(255,255,255,.4)">'+g.country+' · '+g.category+'</div></div>'
+                +'<span style="color:#c8882a;font-size:13px">'+stars+'</span>'
+                +'<span style="font-size:13px;color:#fff;font-weight:500">'+g.rating+'</span>'
+                +'</div>';
+        }).join('');
+        // User types
+        var customers = allUsers.filter(function(u){return u.user_type==='customer';}).length;
+        var total     = allUsers.length || 1;
+        var cpct      = Math.round(customers/total*100);
+        var ppct      = 100-cpct;
+        var uel = document.getElementById('userTypeChart');
+        if(uel) uel.innerHTML = ''
+            +'<div class="donut-item"><div class="donut-dot" style="background:#1b4d7e"></div><div class="donut-label">Customers</div><div class="donut-bar-wrap"><div class="donut-bar-fill" style="width:'+cpct+'%;background:#1b4d7e"></div></div><div class="donut-pct">'+customers+' ('+cpct+'%)</div></div>'
+            +'<div class="donut-item"><div class="donut-dot" style="background:#c8882a"></div><div class="donut-label">Providers</div><div class="donut-bar-wrap"><div class="donut-bar-fill" style="width:'+ppct+'%;background:#c8882a"></div></div><div class="donut-pct">'+providers+' ('+ppct+'%)</div></div>';
+    } catch(e){ toast('Error loading analytics','t-error'); }
+}
+
+// ===== MODAL =====
+function openModal(title, rows, actions){
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalBody').innerHTML = rows.map(function(r){
+        return '<div class="detail-row"><span class="detail-label">'+r.l+'</span><span class="detail-value">'+r.v+'</span></div>';
+    }).join('');
+    document.getElementById('modalFooter').innerHTML = ''
+        +'<button class="action-btn btn-view" onclick="closeModal()">Close</button>'
+        + actions.map(function(a){
+            return '<button class="action-btn '+a.cls+'" onclick="'+a.onclick+';closeModal()">'+a.label+'</button>';
+        }).join('');
+    document.getElementById('detailModal').classList.add('open');
+}
+function closeModal(){ document.getElementById('detailModal').classList.remove('open'); }
+window.addEventListener('click',function(e){ if(e.target.id==='detailModal') closeModal(); });
+
+// ===== PAGINATION HELPER =====
+function renderPag(containerId, current, total, onPage){
+    var el = document.getElementById(containerId);
+    if(!el) return;
+    if(total<=1){el.innerHTML='';return;}
+    var h = '<button class="pag-btn" onclick="('+onPage.toString()+')('+(current-1)+')" '+(current===1?'disabled':'')+'>←</button>';
+    for(var i=1;i<=total;i++){
+        if(i===1||i===total||Math.abs(i-current)<=1) h+='<button class="pag-btn '+(i===current?'active':'')+'" onclick="('+onPage.toString()+')('+i+')">'+i+'</button>';
+        else if(Math.abs(i-current)===2) h+='<span style="padding:0 4px;color:rgba(255,255,255,.3)">...</span>';
+    }
+    h+='<button class="pag-btn" onclick="('+onPage.toString()+')('+(current+1)+')" '+(current===total?'disabled':'')+'>→</button>';
+    el.innerHTML=h;
+}
+
+// ===== SETTINGS =====
+async function testApiConnection(){
+    try {
+        var b = document.getElementById('backendUrl').value || B;
+        B = b;
+        var res = await fetch(B+'/');
+        if(res.ok){
+            document.getElementById('apiStatus').className='badge b-green';
+            document.getElementById('apiStatus').textContent='Connected';
+            toast('API connected!','t-success');
+        }
+    } catch(e){
+        document.getElementById('apiStatus').className='badge b-red';
+        document.getElementById('apiStatus').textContent='Disconnected';
+        toast('Cannot connect to API','t-error');
+    }
+}
+
+async function unblockUser(id, name){
+    try {
+        var res = await fetch(B + '/api/users/' + id + '/unblock', { method: 'POST' });
+        var data = await res.json();
+        if(data.success){
+            toast('User "' + name + '" unblocked successfully', 't-success');
+            loadUsersPanel();
+        } else {
+            toast('Error: ' + (data.error || 'Could not unblock'), 't-error');
+        }
+    } catch(e) {
+        toast('Cannot connect to server', 't-error');
+    }
+}
+
+async function blockUser(id, name){
+    if(!confirm('Block user "' + name + '"? They will not be able to create bookings.')) return;
+    try {
+        var res = await fetch(B + '/api/users/' + id + '/block', { method: 'POST' });
+        var data = await res.json();
+        if(data.success){
+            toast('User "' + name + '" blocked', 't-success');
+            loadUsersPanel();
+        } else {
+            toast('Error: ' + (data.error || 'Could not block'), 't-error');
+        }
+    } catch(e) {
+        toast('Cannot connect to server', 't-error');
+    }
+}
+
+async function deleteUser(id, name){
+    if(!confirm('Delete user "'+name+'"? This will permanently remove their account and cannot be undone.')) return;
+    try {
+        var res  = await fetch(B+'/api/users/'+id, {method:'DELETE'});
+        var data = await res.json();
+        if(data.success){
+            toast('User "'+name+'" deleted','t-success');
+            loadUsersPanel();
+        } else {
+            toast('Error: '+(data.error||'Could not delete'),'t-error');
+        }
+    } catch(e){
+        toast('Cannot connect to server','t-error');
+    }
+}
+
+var B = ((location.protocol==='file:'||/^550\d$/.test(location.port))?'http://localhost:5000':'');
+
+async function doAdminLogin(){
+    var u   = document.getElementById('adminUser').value.trim();
+    var p   = document.getElementById('adminPass').value;
+    var err = document.getElementById('loginError');
+
+    if(!u || !p){
+        err.textContent   = 'Please enter username and password';
+        err.style.display = 'block';
+        return;
+    }
+
+    try {
+        var res  = await fetch(B + '/api/admin/login', {
+            method:  'POST',
+            headers: {'Content-Type': 'application/json'},
+            body:    JSON.stringify({username: u, password: p})
+        });
+        var data = await res.json();
+
+        if(data.success){
+            document.getElementById('adminLogin').style.display  = 'none';
+            document.getElementById('adminLayout').style.display = 'grid';
+            loadOverview();
+        } else {
+            err.textContent   = 'Invalid credentials. Check username and password.';
+            err.style.display = 'block';
+            setTimeout(function(){ err.style.display='none'; }, 4000);
+        }
+    } catch(e){
+        err.textContent   = 'Cannot connect to Flask. Make sure server is running on port 5000.';
+        err.style.display = 'block';
+    }
+}
+
+async function adminLogout(){
+    try {
+        await fetch(B + '/api/admin/logout', {method:'POST'});
+    } catch(e) {
+        toast('Could not end the admin session. Check the server connection.', 't-error');
+        return;
+    }
+    document.getElementById('adminLogin').style.display  = 'flex';
+    document.getElementById('adminLayout').style.display = 'none';
+    document.getElementById('adminUser').value = '';
+    document.getElementById('adminPass').value = '';
+}
+
+fetch(B + '/api/admin/verify', {method:'POST'})
+    .then(function(res){ return res.ok ? res.json() : null; })
+    .then(function(data){
+        if(data && data.success){
+            document.getElementById('adminLogin').style.display  = 'none';
+            document.getElementById('adminLayout').style.display = 'grid';
+            loadOverview();
+        }
+    })
+    .catch(function(){});
+
+</script>
+<script src="js/site-navigation.js"></script>
+</body>
+</html>

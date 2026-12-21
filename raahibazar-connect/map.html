@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="js/auth-session.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Map View — RaahiBazar</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+.map-page-layout{display:grid;grid-template-columns:320px 1fr;height:calc(100vh - 66px);margin-top:66px}
+.map-sidebar{background:#fff;border-right:.5px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.map-sidebar-head{padding:16px 18px;border-bottom:.5px solid var(--border);background:var(--warm)}
+.map-sidebar-head h1, .map-sidebar-head h2{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:700;color:var(--ink);margin-bottom:4px;margin-top:0}
+.map-sidebar-head p{font-size:12.5px;color:var(--ink3)}
+.map-search-box{padding:12px 16px;border-bottom:.5px solid var(--border)}
+.map-filters{padding:10px 16px;border-bottom:.5px solid var(--border);display:flex;gap:6px;flex-wrap:wrap}
+.mfb{padding:5px 12px;border:.5px solid var(--border2);border-radius:20px;font-size:12px;cursor:pointer;background:#fff;transition:all .2s;font-family:'Outfit',sans-serif;color:var(--ink2)}
+.mfb.active,.mfb:hover{background:var(--peak);color:#fff;border-color:var(--peak)}
+.map-gig-list{flex:1;overflow-y:auto;padding:10px}
+.map-gig-item{display:flex;gap:12px;padding:12px;border:.5px solid var(--border);border-radius:var(--radius-sm);margin-bottom:8px;cursor:pointer;transition:all .2s;background:#fff}
+.map-gig-item:hover{border-color:rgba(27,77,126,.3);background:var(--cream)}
+.map-gig-item.selected{border-color:var(--peak);background:rgba(27,77,126,.04)}
+.mgi-icon{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.mgi-info{flex:1;min-width:0}
+.mgi-name{font-size:13.5px;font-weight:600;color:var(--ink);margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mgi-loc{font-size:12px;color:var(--ink3)}
+.mgi-price{font-size:13px;font-weight:500;color:var(--peak);margin-top:3px}
+.mgi-rating{font-size:11.5px;color:var(--gold)}
+#fullMap{flex:1;z-index:0}
+@media(max-width:768px){.map-page-layout{grid-template-columns:1fr;height:auto}.map-sidebar{max-height:350px}.#fullMap{height:60vh}}
+</style>
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+    if(typeof L === 'undefined') return;
+    var _origMarker  = L.marker.bind(L);
+    var _origSetView = L.Map.prototype.setView;
+    L.marker = function(latlng, options){
+        if(!latlng || !latlng[0] || !latlng[1] || isNaN(latlng[0]) || isNaN(latlng[1])){
+            latlng = [30, 65];
+        }
+        return _origMarker(latlng, options);
+    };
+    L.Map.prototype.setView = function(center, zoom, options){
+        if(!center || isNaN(center[0]) || isNaN(center[1])){
+            center = [30, 65];
+        }
+        return _origSetView.call(this, center, zoom, options);
+    };
+});
+</script>
+<meta name="description" content="Explore service providers on the RaahiBazar interactive map. Find nearby hotels, guides, transport, and local workers.">
+</head>
+<body>
+<nav class="nav" id="mainNav" style="z-index:1000">
+  <a href="index.html" class="nav-logo"><div class="nav-logo-icon">🌍</div>Raahi<span>Bazar</span></a>
+  <ul class="nav-links"><li><a href="index.html">Home</a></li><li><a href="gigs.html">Browse Gigs</a></li><li><a href="map.html" class="active">🗺️ Map</a></li><li><a href="tickets.html">✈️ Tickets</a></li></ul>
+  <div class="nav-right"><a href="login.html" class="btn btn-ghost">Log In</a><a href="register.html" class="btn btn-primary">Join Free →</a></div>
+  <div class="nav-toggle" id="navToggle"><span></span><span></span><span></span></div>
+</nav>
+
+<div class="map-page-layout">
+  <!-- SIDEBAR -->
+  <div class="map-sidebar">
+    <div class="map-sidebar-head">
+      <h1>🗺️ Map View</h1>
+      <p id="mapGigCount">Loading gigs...</p>
+    </div>
+    <div class="map-search-box">
+      <input class="form-input" type="text" id="mapSearch" placeholder="Search city, service..." oninput="filterMapGigs()" style="margin:0">
+    </div>
+    <div class="map-filters">
+      <button class="mfb active" data-cat="" onclick="setMapCat('',this)">All</button>
+      <button class="mfb" data-cat="hotel" onclick="setMapCat('hotel',this)">🏨</button>
+      <button class="mfb" data-cat="guide" onclick="setMapCat('guide',this)">🧭</button>
+      <button class="mfb" data-cat="transport" onclick="setMapCat('transport',this)">🚙</button>
+      <button class="mfb" data-cat="homestay" onclick="setMapCat('homestay',this)">🏡</button>
+      <button class="mfb" data-cat="worker" onclick="setMapCat('worker',this)">⚡</button>
+      <button class="mfb" data-cat="food" onclick="setMapCat('food',this)">🍲</button>
+    </div>
+    <div class="map-gig-list" id="mapGigList">
+      <div class="loading-spinner">Loading...</div>
+    </div>
+  </div>
+  <!-- MAP -->
+  <div id="fullMap"></div>
+</div>
+
+<script src="js/main.js" charset="UTF-8"></script>
+<script>
+const API = ((location.protocol==='file:'||/^550\d$/.test(location.port))?'http://localhost:5000':'');
+let map, markers = [], allMapGigs = [], activeCat = '';
+
+const GIG_COORDS = {
+  'Gilgit-Baltistan':[35.8,74.5],'Islamabad':[33.7294,73.0931],'Hunza':[36.3167,74.65],
+  'Skardu':[35.3,75.55],'Karachi':[24.8607,67.0011],'Lahore':[31.5497,74.3436],
+  'Diamer':[35.5,74.0],'Peshawar':[34.0151,71.5249],'Quetta':[30.1798,66.975]
+};
+
+function initFullMap(){
+  map = L.map('fullMap', { zoomControl:true }).setView([30.3753, 69.3451], 5);
+  map.setMaxBounds([[23.3,60.8],[37.2,77.9]]);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution:'© OpenStreetMap', maxZoom:18 }).addTo(map);
+}
+
+function renderMapMarkers(gigs){
+  markers.forEach(m => m.remove());
+  markers = [];
+  gigs.forEach(gig => {
+    if((gig.country || '').toLowerCase() !== 'pakistan') return;
+    const hasCoordinates = gig.lat !== null && gig.lat !== undefined && gig.lng !== null && gig.lng !== undefined;
+    const coords = hasCoordinates && Number.isFinite(Number(gig.lat)) && Number.isFinite(Number(gig.lng))
+      ? [Number(gig.lat), Number(gig.lng)]
+      : GIG_COORDS[gig.city];
+    if(!coords) return;
+    if(coords[0] < 23.3 || coords[0] > 37.2 || coords[1] < 60.8 || coords[1] > 77.9) return;
+    const icon = CAT_ICONS[gig.category] || '🌍';
+    const color = CAT_COLORS[gig.category] || '#1b4d7e';
+    const divIcon = L.divIcon({
+      html:`<div style="background:${color};color:#fff;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;border:2.5px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.25);cursor:pointer">${icon}</div>`,
+      className:'', iconSize:[36,36], iconAnchor:[18,18]
+    });
+    const m = L.marker(coords, {icon:divIcon}).addTo(map);
+    m.bindPopup(`
+      <div style="font-family:'Outfit',sans-serif;min-width:200px;padding:4px">
+        <div style="font-size:11px;color:${color};text-transform:uppercase;font-weight:600;letter-spacing:.5px;margin-bottom:4px">${gig.category}</div>
+        <div style="font-size:15px;font-weight:600;color:#0f0d0b;margin-bottom:4px">${gig.title}</div>
+        <div style="font-size:12.5px;color:#6b5f55;margin-bottom:4px">📍 ${[gig.area,gig.city,gig.province].filter(Boolean).join(', ')}, Pakistan</div>
+        <div style="font-size:12.5px;color:#c8882a;margin-bottom:8px">⭐ ${gig.rating||0} · ${gig.review_count||0} reviews</div>
+        <div style="font-size:14px;font-weight:600;color:#0f0d0b;margin-bottom:10px">Rs ${gig.price} <span style="font-size:11px;font-weight:400;color:#6b5f55">${gig.price_unit}</span></div>
+        <a href="gig-detail.html?id=${gig.id}" style="display:inline-block;padding:7px 16px;background:${color};color:#fff;border-radius:6px;font-size:12.5px;font-weight:500;text-decoration:none">View & Book →</a>
+      </div>
+    `, {maxWidth:240});
+    markers.push(m);
+    m.gigId = gig.id;
+  });
+}
+
+function renderSidebarList(gigs){
+  const list = document.getElementById('mapGigList');
+  document.getElementById('mapGigCount').textContent = `${gigs.length} gigs on map`;
+  if(!gigs.length){ list.innerHTML='<div style="text-align:center;padding:24px;color:var(--ink3);font-size:13px">No gigs found</div>'; return; }
+  list.innerHTML = gigs.map(gig => {
+    const icon  = CAT_ICONS[gig.category]  || '🌍';
+    const color = CAT_COLORS[gig.category] || '#1b4d7e';
+    return `
+    <div class="map-gig-item" onclick="flyToGig('${gig.id}','${gig.city}')">
+      <div class="mgi-icon" style="background:${color}22">${icon}</div>
+      <div class="mgi-info">
+        <div class="mgi-name">${gig.title}</div>
+        <div class="mgi-loc">📍 ${[gig.area,gig.city,gig.province].filter(Boolean).join(', ')}, Pakistan</div>
+        <div class="mgi-rating">⭐ ${gig.rating||0} (${gig.review_count||0})</div>
+        <div class="mgi-price">Rs ${gig.price} ${gig.price_unit}</div>
+      </div>
+    </div>`}).join('');
+}
+
+function flyToGig(gigId, city){
+  const coords = GIG_COORDS[city];
+  if(coords) map.flyTo(coords, 13, {duration:1.5});
+  document.querySelectorAll('.map-gig-item').forEach(el => el.classList.remove('selected'));
+  event.currentTarget.classList.add('selected');
+  const marker = markers.find(m => m.gigId === gigId);
+  if(marker) marker.openPopup();
+}
+
+function setMapCat(cat, btn){
+  activeCat = cat;
+  document.querySelectorAll('.mfb').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  filterMapGigs();
+}
+
+function filterMapGigs(){
+  const q   = document.getElementById('mapSearch')?.value.toLowerCase().trim() || '';
+  let gigs  = allMapGigs;
+  if(activeCat) gigs = gigs.filter(g => g.category === activeCat);
+  if(q) gigs = gigs.filter(g => `${g.title} ${g.city} ${g.country} ${g.category}`.toLowerCase().includes(q));
+  renderMapMarkers(gigs);
+  renderSidebarList(gigs);
+}
+
+async function loadMapGigs(){
+  try {
+    const res  = await fetch(`${API}/api/gigs`);
+    const data = await res.json();
+    allMapGigs = data.gigs || [];
+    renderMapMarkers(allMapGigs);
+    renderSidebarList(allMapGigs);
+  } catch(e){
+    document.getElementById('mapGigList').innerHTML = '<div style="text-align:center;padding:24px;color:var(--rose);font-size:13px">⚠️ Flask not running</div>';
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => { initFullMap(); loadMapGigs(); });
+</script>
+<script>
+(function(){
+    var user = JSON.parse(localStorage.getItem('raahibazar_user') || 'null');
+    if(!user) return;
+    // User is logged in
+    // Hide Join Free and Log In buttons
+    document.querySelectorAll('a[href="register.html"]').forEach(function(el){
+        el.style.display = 'none';
+    });
+    document.querySelectorAll('a[href="login.html"]').forEach(function(el){
+        el.style.display = 'none';
+    });
+    // Show profile button
+    var userMenu = document.getElementById('userNavMenu');
+    if(userMenu){
+        userMenu.style.display = 'flex';
+        var nameEl = userMenu.querySelector('.user-name');
+        if(nameEl) nameEl.textContent = user.name ? user.name.split(' ')[0] : 'Profile';
+    }
+})();
+</script>
+
+<script>
+// Show chat button when logged in + show unread count
+(function(){
+    var user = JSON.parse(localStorage.getItem('raahibazar_user') || 'null');
+    if(!user) return;
+    var btn = document.getElementById('messagesNavBtn');
+    if(btn) btn.style.display = 'inline-flex';
+    // Check unread messages every 30 seconds
+    function checkUnread(){
+        fetch((typeof window.BACKEND==='string'?window.BACKEND:((location.protocol==='file:'||/^550\d$/.test(location.port))?'http://localhost:5000':'')) + '/api/chat/unread/' + user.id)
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+            var badge = document.getElementById('unreadBadge');
+            if(!badge) return;
+            if(d.unread > 0){
+                badge.style.display = 'inline-flex';
+                badge.textContent   = d.unread > 9 ? '9+' : d.unread;
+            } else {
+                badge.style.display = 'none';
+            }
+        }).catch(function(){});
+    }
+    checkUnread();
+    setInterval(checkUnread, 30000);
+})();
+</script>
+<script src="js/site-navigation.js"></script>
+</body>
+</html>

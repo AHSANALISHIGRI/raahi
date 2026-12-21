@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RaahiBazar — Find Any Service, Anywhere in the World</title>
+  <meta name="description" content="Pakistan's global travel and local services marketplace. Book hotels, guides, transport, home stays and local workers worldwide.">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌍</text></svg>">
+</head>
+<body>
+
+<!-- ===== NAV ===== -->
+<nav class="nav">
+  <a href="index.html" class="nav-logo">
+    <div class="nav-logo-icon">🌍</div>
+    Raahi<span>Bazar</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="services.html">Services</a></li>
+    <li><a href="gigs.html">Browse Gigs</a></li>
+    <li><a href="index.html#how">How It Works</a></li>
+    <li><a href="provider.html">For Providers</a></li>
+  </ul>
+  <div class="nav-actions">
+    <a href="login.html" class="btn-ghost">Log In</a>
+    <a href="register.html" class="btn-primary">Join Free →</a>
+  </div>
+  <div class="nav-toggle" onclick="this.closest('.nav').nextElementSibling.classList.toggle('open')">
+    <span></span><span></span><span></span>
+  </div>
+</nav>
+
+<!-- MOBILE MENU -->
+<div class="mobile-menu">
+  <a href="index.html">🏠 Home</a>
+  <a href="services.html">🗂️ Services</a>
+  <a href="gigs.html">🔍 Browse Gigs</a>
+  <a href="index.html#how">💡 How It Works</a>
+  <a href="provider.html">🤝 For Providers</a>
+  <div class="mobile-menu-actions">
+    <a href="login.html" class="btn-ghost" style="justify-content:center">Log In</a>
+    <a href="register.html" class="btn-primary" style="justify-content:center">Join Free →</a>
+  </div>
+</div>
+
+<!-- ===== HERO ===== -->
+<section class="hero">
+  <!-- Mountain Background SVG -->
+  <svg class="hero-bg" viewBox="0 0 1400 800" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="skyg" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#c5dff0"/>
+        <stop offset="100%" stop-color="#e8f3f9"/>
+      </linearGradient>
+    </defs>
+    <rect width="1400" height="800" fill="url(#skyg)"/>
+    <ellipse cx="1050" cy="200" rx="90" ry="26" fill="white" opacity="0.5"/>
+    <ellipse cx="1140" cy="188" rx="65" ry="20" fill="white" opacity="0.45"/>
+    <ellipse cx="1280" cy="220" rx="75" ry="22" fill="white" opacity="0.4"/>
+    <!-- Far mountains -->
+    <polygon points="600,320 740,160 880,310 1020,190 1160,320 1300,220 1400,300 1400,800 600,800" fill="#7eafc8" opacity="0.45"/>
+    <!-- Mid mountains -->
+    <polygon points="400,380 560,200 720,360 880,240 1040,380 1200,260 1380,360 1400,320 1400,800 400,800" fill="#4a86ab" opacity="0.5"/>
+    <!-- Snow caps -->
+    <polygon points="560,200 582,170 604,200" fill="white" opacity="0.92"/>
+    <polygon points="880,240 906,204 932,240" fill="white" opacity="0.88"/>
+    <polygon points="1200,260 1228,220 1256,260" fill="white" opacity="0.9"/>
+    <!-- Near green hills -->
+    <path d="M0 520 Q200 440 400 490 Q600 540 800 470 Q1000 400 1200 470 Q1350 520 1400 490 L1400 800 L0 800Z" fill="#3d6e4a" opacity="0.22"/>
+    <path d="M0 600 Q250 550 500 580 Q750 610 1000 570 Q1200 540 1400 580 L1400 800 L0 800Z" fill="#2e5538" opacity="0.18"/>
+    <!-- Ground -->
+    <rect y="760" width="1400" height="40" fill="#f9f5ef" opacity="0.7"/>
+  </svg>
+
+  <div class="hero-content">
+    <div class="hero-badge fade-up">
+      <span class="badge-dot"></span>
+      Pakistan's global services marketplace
+    </div>
+    <h1 class="fade-up-1">
+      Find any service,<br>
+      <em>anywhere</em> in the<br>
+      <span class="gold">world</span>
+    </h1>
+    <p class="hero-sub fade-up-2">
+      Book hotels, travel guides, transport, home stays, and local workers — from Pakistan to Europe, Middle East and beyond. Any country. Any service. One platform.
+    </p>
+    <div class="hero-actions fade-up-3">
+      <a href="gigs.html" class="btn-hero btn-hero-primary">Explore Services →</a>
+      <a href="provider.html" class="btn-hero btn-hero-outline">Post Your Gig</a>
+    </div>
+    <div class="hero-stats fade-up-4">
+      <div class="hs">
+        <div class="hs-num"><span data-target="12000" data-suffix="+">0</span></div>
+        <div class="hs-label">Active Gigs</div>
+      </div>
+      <div class="hs-divider"></div>
+      <div class="hs">
+        <div class="hs-num"><span data-target="50" data-suffix="+">0</span></div>
+        <div class="hs-label">Countries</div>
+      </div>
+      <div class="hs-divider"></div>
+      <div class="hs">
+        <div class="hs-num"><span data-target="150000" data-suffix="+">0</span></div>
+        <div class="hs-label">Happy Customers</div>
+      </div>
+      <div class="hs-divider"></div>
+      <div class="hs">
+        <div class="hs-num"><span data-target="5" data-suffix="%">0</span></div>
+        <div class="hs-label">Platform Fee</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SEARCH ===== -->
+<div class="search-section">
+  <div class="search-tabs">
+    <button class="stab active">🏨 Hotels</button>
+    <button class="stab">🧭 Guides</button>
+    <button class="stab">🚙 Transport</button>
+    <button class="stab">🏡 Home Stays</button>
+    <button class="stab">🔧 Local Services</button>
+    <button class="stab">✈️ Packages</button>
+  </div>
+  <div class="search-bar">
+    <div class="sf">
+      <div class="sf-label">Destination</div>
+      <div class="sf-value">Anywhere in the world</div>
+    </div>
+    <div class="sf">
+      <div class="sf-label">Service Type</div>
+      <div class="sf-value placeholder">What do you need?</div>
+    </div>
+    <div class="sf">
+      <div class="sf-label">Check In</div>
+      <div class="sf-value placeholder">Select date</div>
+    </div>
+    <div class="sf">
+      <div class="sf-label">Guests</div>
+      <div class="sf-value placeholder">2 guests</div>
+    </div>
+    <button class="search-go" onclick="window.location.href='gigs.html'">
+      🔍 Search
+    </button>
+  </div>
+</div>
+
+<!-- DESTINATIONS -->
+<div class="dest-strip">
+  <span class="dest-label">Popular:</span>
+  <button class="dest-tag active">🌍 Worldwide</button>
+  <button class="dest-tag">🇵🇰 Pakistan</button>
+  <button class="dest-tag">🇹🇷 Turkey</button>
+  <button class="dest-tag">🇦🇪 UAE</button>
+  <button class="dest-tag">🇸🇦 Saudi Arabia</button>
+  <button class="dest-tag">🇬🇧 UK</button>
+  <button class="dest-tag">🇫🇷 France</button>
+  <button class="dest-tag">🇲🇾 Malaysia</button>
+  <button class="dest-tag">🇹🇭 Thailand</button>
+  <button class="dest-tag">🇦🇿 Azerbaijan</button>
+  <button class="dest-tag">🇪🇬 Egypt</button>
+  <button class="dest-tag">🇮🇩 Indonesia</button>
+</div>
+
+<!-- ===== STATS BAR ===== -->
+<div class="stats-bar">
+  <div class="stat-item"><div class="stat-num"><span data-target="12000" data-suffix="+">0</span></div><div class="stat-label">Active Gigs</div></div>
+  <div class="stat-item"><div class="stat-num"><span data-target="3500" data-suffix="+">0</span></div><div class="stat-label">Verified Providers</div></div>
+  <div class="stat-item"><div class="stat-num"><span data-target="50" data-suffix="+">0</span></div><div class="stat-label">Countries</div></div>
+  <div class="stat-item"><div class="stat-num"><span data-target="150" data-suffix="K+">0</span></div><div class="stat-label">Happy Customers</div></div>
+  <div class="stat-item"><div class="stat-num">5%</div><div class="stat-label">Platform Fee Only</div></div>
+</div>
+
+<!-- ===== SERVICES ===== -->
+<section class="section section-white">
+  <div class="section-header">
+    <span class="eyebrow">What we offer</span>
+    <h2 class="section-title">Every service. Any country.</h2>
+    <p class="section-sub">Travelers, locals, and businesses — all served on one platform worldwide</p>
+  </div>
+  <div class="services-grid">
+    <a href="gigs.html?cat=hotels" class="service-card">
+      <span class="sc-badge badge-gold">Top Rated</span>
+      <div class="sc-icon ic-blue">🏨</div>
+      <h3>Hotels & Stays</h3>
+      <p>Verified hotels worldwide, ranked by real guest reviews. Full photos and transparent pricing.</p>
+      <div class="sc-count">8,400+ listings →</div>
+    </a>
+    <a href="gigs.html?cat=guides" class="service-card">
+      <div class="sc-icon ic-gold">🧭</div>
+      <h3>Travel Guides</h3>
+      <p>Expert local guides with cultural knowledge, trail maps, and full tour packages.</p>
+      <div class="sc-count">2,100+ guides →</div>
+    </a>
+    <a href="gigs.html?cat=transport" class="service-card">
+      <div class="sc-icon ic-green">🚙</div>
+      <h3>Cars & Transport</h3>
+      <p>Private cars, airport transfers, jeep rentals, and shared rides globally.</p>
+      <div class="sc-count">3,600+ vehicles →</div>
+    </a>
+    <a href="gigs.html?cat=homestays" class="service-card">
+      <div class="sc-icon ic-rose">🏡</div>
+      <h3>Home Stays</h3>
+      <p>Stay with local families worldwide. Authentic culture and warm hospitality.</p>
+      <div class="sc-count">4,200+ homes →</div>
+    </a>
+    <a href="gigs.html?cat=workers" class="service-card">
+      <span class="sc-badge badge-green">Local</span>
+      <div class="sc-icon ic-amber">⚡</div>
+      <h3>Electricians</h3>
+      <p>Certified local electricians for homes, hotels, and businesses in your city.</p>
+      <div class="sc-count">1,200+ providers →</div>
+    </a>
+    <a href="gigs.html?cat=workers" class="service-card">
+      <div class="sc-icon ic-teal">🔨</div>
+      <h3>Daily Workers</h3>
+      <p>Plumbers, painters, laborers, and skilled workers available locally.</p>
+      <div class="sc-count">2,800+ workers →</div>
+    </a>
+    <a href="gigs.html?cat=food" class="service-card">
+      <div class="sc-icon ic-purple">🍲</div>
+      <h3>Home Cooks & Food</h3>
+      <p>Local cooks for traditional meals, private dinners, and event catering.</p>
+      <div class="sc-count">1,500+ cooks →</div>
+    </a>
+    <a href="gigs.html" class="service-card">
+      <div class="sc-icon ic-gray">➕</div>
+      <h3>+ More Services</h3>
+      <p>Photography, trekking gear, event staff, drivers, translators & dozens more.</p>
+      <div class="sc-count">Explore all →</div>
+    </a>
+  </div>
+</section>
+
+<!-- ===== TOP GIGS ===== -->
+<section class="section section-alt">
+  <div class="section-header">
+    <span class="eyebrow">Top Ranked</span>
+    <h2 class="section-title">Best providers this week</h2>
+    <p class="section-sub">Ranked by real customer reviews and completion score</p>
+  </div>
+  <div class="gigs-grid" style="max-width:1100px;margin:0 auto 32px">
+
+    <a href="gig-detail.html" class="gig-card">
+      <div class="gig-img-placeholder" style="background:linear-gradient(135deg,#1b4d7e,#2e6e45)">
+        🏨
+        <div class="gig-img-badge">🇹🇷 Turkey</div>
+        <div class="gig-img-rank">1</div>
+      </div>
+      <div class="gig-body">
+        <div class="gig-meta">
+          <span class="gig-category">Hotel</span>
+          <span class="gig-location">📍 Istanbul</span>
+        </div>
+        <div class="gig-provider">
+          <div class="provider-avatar">BG</div>
+          <span class="provider-name">Bosphorus Grand</span>
+        </div>
+        <div class="gig-name">Bosphorus Grand Hotel — City View Suite</div>
+        <div class="gig-desc">Stunning views of the Bosphorus strait. Rooftop restaurant, hammam spa, and concierge service included.</div>
+        <div class="gig-footer">
+          <div class="gig-stars">
+            <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
+            <span class="star-count">4.9 (841)</span>
+          </div>
+          <div class="gig-price">
+            <span class="gp-val">$85</span>
+            <span class="gp-unit">/night</span>
+          </div>
+        </div>
+      </div>
+    </a>
+
+    <a href="gig-detail.html" class="gig-card">
+      <div class="gig-img-placeholder" style="background:linear-gradient(135deg,#c8882a,#1b4d7e)">
+        🧭
+        <div class="gig-img-badge">🇵🇰 Pakistan</div>
+        <div class="gig-img-rank">2</div>
+      </div>
+      <div class="gig-body">
+        <div class="gig-meta">
+          <span class="gig-category">Travel Guide</span>
+          <span class="gig-location">📍 Gilgit-Baltistan</span>
+        </div>
+        <div class="gig-provider">
+          <div class="provider-avatar" style="background:var(--gold)">AK</div>
+          <span class="provider-name">Ahmad Karim</span>
+        </div>
+        <div class="gig-name">K2 Base Camp Trekking Guide — 7 Days</div>
+        <div class="gig-desc">Expert mountain guide with 15 years experience on Karakoram trails. Full camping gear, meals and safety equipment included.</div>
+        <div class="gig-footer">
+          <div class="gig-stars">
+            <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
+            <span class="star-count">4.9 (512)</span>
+          </div>
+          <div class="gig-price">
+            <span class="gp-val">$25</span>
+            <span class="gp-unit">/day</span>
+          </div>
+        </div>
+      </div>
+    </a>
+
+    <a href="gig-detail.html" class="gig-card">
+      <div class="gig-img-placeholder" style="background:linear-gradient(135deg,#2e6e45,#1b4d7e)">
+        🚙
+        <div class="gig-img-badge">🇦🇪 UAE</div>
+        <div class="gig-img-rank">3</div>
+      </div>
+      <div class="gig-body">
+        <div class="gig-meta">
+          <span class="gig-category">Transport</span>
+          <span class="gig-location">📍 Dubai</span>
+        </div>
+        <div class="gig-provider">
+          <div class="provider-avatar" style="background:var(--moss)">DL</div>
+          <span class="provider-name">Dubai Luxury Transfers</span>
+        </div>
+        <div class="gig-name">Dubai Airport VIP Transfer — Mercedes S-Class</div>
+        <div class="gig-desc">Professional chauffeur service for airport pickups and hotel transfers. Flight tracking, meet & greet included.</div>
+        <div class="gig-footer">
+          <div class="gig-stars">
+            <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
+            <span class="star-count">4.8 (698)</span>
+          </div>
+          <div class="gig-price">
+            <span class="gp-val">$60</span>
+            <span class="gp-unit">/trip</span>
+          </div>
+        </div>
+      </div>
+    </a>
+  </div>
+  <div style="text-align:center">
+    <a href="gigs.html" class="btn-peak">View All Gigs →</a>
+  </div>
+</section>
+
+<!-- ===== HOW IT WORKS ===== -->
+<section class="section section-peak" id="how">
+  <div class="section-header">
+    <span class="eyebrow">How it works</span>
+    <h2 class="section-title white">Simple for everyone, everywhere</h2>
+    <p class="section-sub white">Whether booking a hotel or hiring a local worker</p>
+  </div>
+  <div class="how-grid">
+    <div class="how-step">
+      <div class="how-num">1</div>
+      <h3>Search & Filter</h3>
+      <p>Browse by country, city, or category. Filter by price, rating, and availability in 50+ countries.</p>
+    </div>
+    <div class="how-step">
+      <div class="how-num">2</div>
+      <h3>Compare Ranked Gigs</h3>
+      <p>See review-ranked results with real photos, full pricing, and verified provider details.</p>
+    </div>
+    <div class="how-step">
+      <div class="how-num">3</div>
+      <h3>Book & Pay Safely</h3>
+      <p>Secure payment via JazzCash, EasyPaisa, or card. Funds held until your service is confirmed.</p>
+    </div>
+    <div class="how-step">
+      <div class="how-num">4</div>
+      <h3>Review & Rank</h3>
+      <p>Your honest review moves great providers up and keeps the platform trustworthy for everyone.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== TESTIMONIALS ===== -->
+<section class="section section-white">
+  <div class="section-header">
+    <span class="eyebrow">Customer stories</span>
+    <h2 class="section-title">Travelers love RaahiBazar</h2>
+  </div>
+  <div class="testimonials-grid">
+    <div class="testimonial-card">
+      <div class="tc-stars">
+        <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
+      </div>
+      <p class="tc-text">"I booked our entire Hunza trip through RaahiBazar — hotel, guide, and jeep. Everything was exactly as described. The review system really works, you can trust the rankings."</p>
+      <div class="tc-author">
+        <div class="tc-avatar">SA</div>
+        <div>
+          <div class="tc-name">Sara Ahmed</div>
+          <div class="tc-loc">📍 Lahore, Pakistan</div>
+        </div>
+      </div>
+    </div>
+    <div class="testimonial-card">
+      <div class="tc-stars">
+        <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
+      </div>
+      <p class="tc-text">"As a Pakistani living in Dubai, I used RaahiBazar to find a home stay in Istanbul. The host was incredible. I love that this platform is built for us, by people who understand our needs."</p>
+      <div class="tc-author">
+        <div class="tc-avatar" style="background:var(--gold)">MK</div>
+        <div>
+          <div class="tc-name">Muhammad Kamran</div>
+          <div class="tc-loc">📍 Dubai, UAE</div>
+        </div>
+      </div>
+    </div>
+    <div class="testimonial-card">
+      <div class="tc-stars">
+        <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
+      </div>
+      <p class="tc-text">"I hired an electrician through RaahiBazar and he was professional, on time and fairly priced. Never knew I could find local workers here too. This app does everything!"</p>
+      <div class="tc-author">
+        <div class="tc-avatar" style="background:var(--moss)">FH</div>
+        <div>
+          <div class="tc-name">Fatima Hussain</div>
+          <div class="tc-loc">📍 Karachi, Pakistan</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== REGISTER ===== -->
+<section class="section section-alt">
+  <div class="section-header">
+    <span class="eyebrow">Join RaahiBazar</span>
+    <h2 class="section-title">For travelers & providers worldwide</h2>
+  </div>
+  <div class="reg-grid">
+    <div class="reg-card reg-light">
+      <span class="reg-tag">For Customers & Travelers</span>
+      <h3>Book anything, anywhere</h3>
+      <p>Find verified services worldwide — hotels, guides, workers, and more. Book everything from one place in your currency.</p>
+      <ul class="feat-list">
+        <li>Browse review-ranked gigs globally</li>
+        <li>Secure payments in your currency</li>
+        <li>Book hotels, guides, workers & more</li>
+        <li>Full booking history & receipts</li>
+        <li>Works for travel & daily local needs</li>
+        <li>24/7 customer support</li>
+      </ul>
+      <a href="register.html" class="reg-btn-light">Create Free Account →</a>
+    </div>
+    <div class="reg-card reg-dark">
+      <span class="reg-tag">For Service Providers</span>
+      <h3>Reach the world from anywhere</h3>
+      <p>List your hotel, guide service, transport, or any skill. Reach customers from 50+ countries. Hotels, workers, guides — all welcome.</p>
+      <ul class="feat-list">
+        <li>Free to register and post a gig</li>
+        <li>Only 5% commission per booking</li>
+        <li>Ranking based on real customer reviews</li>
+        <li>Accept international payments easily</li>
+        <li>Open to any country, any service type</li>
+        <li>Dashboard to manage bookings & earnings</li>
+      </ul>
+      <a href="provider.html" class="reg-btn-dark">Register as Provider →</a>
+    </div>
+  </div>
+</section>
+
+<!-- ===== FOOTER ===== -->
+<footer>
+  <div class="footer-top">
+    <div class="footer-brand">
+      <a href="index.html" class="footer-logo">🌍 Raahi<span>Bazar</span></a>
+      <p>Pakistan's global travel and local services marketplace. Connecting customers to trusted providers in 50+ countries worldwide.</p>
+      <div class="footer-socials">
+        <a class="social-btn" title="TikTok">📱</a>
+        <a class="social-btn" title="Instagram">📸</a>
+        <a class="social-btn" title="Facebook">👥</a>
+        <a class="social-btn" title="WhatsApp">💬</a>
+        <a class="social-btn" title="YouTube">▶️</a>
+      </div>
+    </div>
+    <div class="footer-col">
+      <h4>Platform</h4>
+      <a href="gigs.html">Browse Gigs</a>
+      <a href="services.html">All Services</a>
+      <a href="index.html#how">How It Works</a>
+      <a href="#">Pricing</a>
+      <a href="#">Mobile App</a>
+    </div>
+    <div class="footer-col">
+      <h4>For Providers</h4>
+      <a href="provider.html">Register a Gig</a>
+      <a href="#">Provider Dashboard</a>
+      <a href="#">Payments</a>
+      <a href="#">Provider Guide</a>
+    </div>
+    <div class="footer-col">
+      <h4>Destinations</h4>
+      <a href="#">Pakistan</a>
+      <a href="#">Middle East</a>
+      <a href="#">Europe</a>
+      <a href="#">Southeast Asia</a>
+      <a href="#">All Countries</a>
+    </div>
+    <div class="footer-col">
+      <h4>Company</h4>
+      <a href="#">About RaahiBazar</a>
+      <a href="#">Careers</a>
+      <a href="#">Privacy Policy</a>
+      <a href="#">Terms of Service</a>
+      <a href="#">Contact Us</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <div class="footer-copy">© 2026 RaahiBazar · All rights reserved · Made with pride in Pakistan 🇵🇰</div>
+    <div class="footer-flags">🇵🇰 🇹🇷 🇦🇪 🇬🇧 🇫🇷 🇲🇾 🇸🇦 🇪🇬</div>
+  </div>
+</footer>
+
+<script src="js/main.js"></script>
+</body>
+</html>

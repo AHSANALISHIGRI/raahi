@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="js/auth-session.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plan Your Trip — RaahiBazar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+    --ink:#0f0d0b;--ink2:#2e2720;--ink3:#6b5f55;
+    --cream:#f9f5ef;--warm:#f4f1ec;--border:rgba(15,13,11,.08);
+    --peak:#1b4d7e;--gold:#c8882a;--moss:#2e6e45;--rose:#a03c32;
+    --dark:#0b1829;--radius:12px;
+}
+html{scroll-behavior:smooth}
+body{font-family:'Outfit',sans-serif;background:var(--dark);color:#fff;min-height:100vh;overflow-x:hidden}
+
+/* NAV */
+.nav{position:fixed;top:0;left:0;right:0;z-index:1000;height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 48px;background:rgba(11,24,41,.95);backdrop-filter:blur(20px);border-bottom:.5px solid rgba(255,255,255,.08)}
+.nav-logo{font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:700;color:#fff;text-decoration:none}
+.nav-logo span{color:var(--gold)}
+.nav-right{display:flex;gap:10px;align-items:center}
+.nav-btn{padding:8px 18px;border-radius:9px;font-size:13.5px;font-family:'Outfit',sans-serif;cursor:pointer;transition:all .2s;text-decoration:none}
+.nav-btn-ghost{background:transparent;border:.5px solid rgba(255,255,255,.2);color:rgba(255,255,255,.7)}
+.nav-btn-ghost:hover{border-color:rgba(255,255,255,.4);color:#fff}
+.nav-btn-gold{background:var(--gold);color:#fff;border:none}
+.nav-btn-gold:hover{background:#b07220}
+
+/* PAGE LAYOUT */
+.page{padding-top:64px;min-height:100vh;display:flex;flex-direction:column}
+
+/* TOP SECTION */
+.top-section{background:linear-gradient(160deg,#0b1829,#1b4d7e 60%,#0d3058);padding:40px 48px 32px;position:relative;overflow:hidden}
+.top-section::before{content:'';position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg width='40' height='40' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='20' cy='20' r='.4' fill='rgba(255,255,255,.08)'/%3E%3C/svg%3E")}
+.top-inner{max-width:1400px;margin:0 auto;position:relative;z-index:2}
+.top-title{font-family:'Cormorant Garamond',serif;font-size:44px;font-weight:700;color:#fff;letter-spacing:-.5px;margin-bottom:8px}
+.top-title span{color:var(--gold)}
+.top-sub{font-size:15px;color:rgba(255,255,255,.6);margin-bottom:24px;font-weight:300}
+
+/* TRIP META FORM */
+.trip-meta-form{display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:12px;align-items:end}
+.tmf-group{display:flex;flex-direction:column;gap:6px}
+.tmf-label{font-size:11.5px;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.7px}
+.tmf-input{padding:11px 16px;background:rgba(255,255,255,.08);border:.5px solid rgba(255,255,255,.15);border-radius:9px;color:#fff;font-size:14px;font-family:'Outfit',sans-serif;outline:none;transition:all .2s;width:100%}
+.tmf-input::placeholder{color:rgba(255,255,255,.3)}
+.tmf-input:focus{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3)}
+.tmf-select{padding:11px 16px;background:rgba(255,255,255,.08);border:.5px solid rgba(255,255,255,.15);border-radius:9px;color:#fff;font-size:14px;font-family:'Outfit',sans-serif;outline:none;cursor:pointer;width:100%}
+.tmf-select option{background:#1b4d7e}
+.tmf-btn{padding:11px 24px;background:var(--gold);color:#fff;border:none;border-radius:9px;font-size:14px;font-weight:500;cursor:pointer;font-family:'Outfit',sans-serif;white-space:nowrap;transition:all .2s;height:46px}
+.tmf-btn:hover{background:#b07220;transform:translateY(-1px)}
+
+/* SAMPLE TRIPS */
+.sample-trips{display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.sample-label{font-size:12.5px;color:rgba(255,255,255,.4)}
+.sample-btn{padding:5px 14px;background:rgba(255,255,255,.08);border:.5px solid rgba(255,255,255,.15);border-radius:20px;font-size:12.5px;color:rgba(255,255,255,.7);cursor:pointer;transition:all .2s;font-family:'Outfit',sans-serif}
+.sample-btn:hover{background:rgba(255,255,255,.15);color:#fff}
+
+/* MAIN TRIP LAYOUT */
+.trip-body{flex:1;display:grid;grid-template-columns:380px 1fr 340px;gap:0;min-height:calc(100vh - 240px)}
+
+/* LEFT — TIMELINE */
+.timeline-panel{background:rgba(255,255,255,.03);border-right:.5px solid rgba(255,255,255,.07);display:flex;flex-direction:column;overflow:hidden}
+.panel-head{padding:18px 20px;border-bottom:.5px solid rgba(255,255,255,.07);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.panel-head h3{font-size:15px;font-weight:600;color:#fff}
+.panel-sub{font-size:12px;color:rgba(255,255,255,.4);margin-top:2px}
+.add-stop-btn{padding:7px 14px;background:rgba(200,136,42,.15);border:.5px solid rgba(200,136,42,.3);border-radius:8px;color:var(--gold);font-size:13px;cursor:pointer;font-family:'Outfit',sans-serif;transition:all .2s}
+.add-stop-btn:hover{background:rgba(200,136,42,.25)}
+.timeline-scroll{flex:1;overflow-y:auto;padding:16px 20px}
+.timeline-scroll::-webkit-scrollbar{width:4px}
+.timeline-scroll::-webkit-scrollbar-track{background:transparent}
+.timeline-scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:2px}
+
+/* DAY GROUP */
+.day-group{margin-bottom:8px}
+.day-header{display:flex;align-items:center;gap:10px;padding:8px 12px;background:rgba(255,255,255,.04);border-radius:8px;margin-bottom:8px;cursor:pointer}
+.day-number{font-size:12px;font-weight:600;color:var(--gold);text-transform:uppercase;letter-spacing:.5px;flex:1}
+.day-date{font-size:11.5px;color:rgba(255,255,255,.4)}
+.day-total{font-size:12px;font-weight:600;color:rgba(255,255,255,.6)}
+
+/* TIMELINE ITEM */
+.tl-item{display:flex;gap:12px;position:relative;margin-bottom:4px;padding:10px;border-radius:10px;cursor:pointer;transition:all .2s;border:.5px solid transparent}
+.tl-item:hover{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.08)}
+.tl-item.active-stop{background:rgba(200,136,42,.08);border-color:rgba(200,136,42,.2)}
+.tl-item:not(:last-child)::after{content:'';position:absolute;left:19px;top:46px;bottom:-4px;width:1.5px;background:rgba(255,255,255,.1);z-index:0}
+.tl-dot{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;position:relative;z-index:1;flex-shrink:0;border:2px solid rgba(255,255,255,.15)}
+.tl-info{flex:1;min-width:0}
+.tl-time-row{display:flex;align-items:center;gap:6px;margin-bottom:3px}
+.tl-time{font-size:12px;color:rgba(255,255,255,.5)}
+.tl-status-dot{width:6px;height:6px;border-radius:50%;background:#4ade80}
+.tl-status-text{font-size:11px;color:#4ade80}
+.tl-name{font-size:13.5px;font-weight:500;color:#fff;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-provider{font-size:12px;color:rgba(255,255,255,.45);margin-bottom:4px}
+.tl-cost{font-size:13px;font-weight:600;color:var(--gold)}
+.tl-actions-row{display:flex;gap:5px;margin-top:6px}
+.tl-btn{padding:3px 10px;border-radius:6px;font-size:11.5px;cursor:pointer;font-family:'Outfit',sans-serif;border:none;transition:all .2s}
+.tl-btn-book{background:rgba(27,77,126,.3);color:#7eb8f7}
+.tl-btn-book:hover{background:rgba(27,77,126,.5)}
+.tl-btn-remove{background:rgba(160,60,50,.2);color:#fca5a5}
+.tl-btn-remove:hover{background:rgba(160,60,50,.35)}
+.tl-empty{text-align:center;padding:40px 20px;color:rgba(255,255,255,.35)}
+.tl-empty-icon{font-size:48px;margin-bottom:12px}
+.tl-empty-text{font-size:14px;margin-bottom:16px}
+
+/* ADD STOP FORM */
+.add-stop-panel{background:rgba(255,255,255,.04);border-top:.5px solid rgba(255,255,255,.08);padding:16px 20px;flex-shrink:0;display:none}
+.add-stop-panel.show{display:block}
+.asp-title{font-size:13px;font-weight:600;color:#fff;margin-bottom:14px}
+.asp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.asp-group{display:flex;flex-direction:column;gap:5px}
+.asp-label{font-size:11px;color:rgba(255,255,255,.45);text-transform:uppercase;letter-spacing:.5px}
+.asp-input{padding:9px 12px;background:rgba(255,255,255,.07);border:.5px solid rgba(255,255,255,.12);border-radius:8px;color:#fff;font-size:13px;font-family:'Outfit',sans-serif;outline:none;width:100%}
+.asp-input::placeholder{color:rgba(255,255,255,.25)}
+.asp-input:focus{border-color:rgba(200,136,42,.4)}
+.asp-select{padding:9px 12px;background:rgba(255,255,255,.07);border:.5px solid rgba(255,255,255,.12);border-radius:8px;color:#fff;font-size:13px;font-family:'Outfit',sans-serif;outline:none;cursor:pointer;width:100%}
+.asp-select option{background:#1b4d7e}
+.asp-row{display:flex;gap:8px;margin-top:4px}
+.asp-btn-add{flex:1;padding:9px;background:var(--gold);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;font-family:'Outfit',sans-serif}
+.asp-btn-cancel{padding:9px 14px;background:rgba(255,255,255,.07);border:.5px solid rgba(255,255,255,.12);border-radius:8px;color:rgba(255,255,255,.6);cursor:pointer;font-family:'Outfit',sans-serif;font-size:13px}
+
+/* TOTAL FOOTER */
+.timeline-footer{padding:14px 20px;border-top:.5px solid rgba(255,255,255,.07);flex-shrink:0}
+.total-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px}
+.total-label{color:rgba(255,255,255,.5)}
+.total-val{color:#fff;font-weight:500}
+.total-grand{display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:.5px solid rgba(255,255,255,.1);margin-top:6px}
+.total-grand-label{font-size:14px;font-weight:600;color:#fff}
+.total-grand-val{font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:700;color:var(--gold)}
+.book-all-btn{width:100%;padding:12px;background:var(--gold);color:#fff;border:none;border-radius:9px;font-size:14px;font-weight:500;cursor:pointer;font-family:'Outfit',sans-serif;margin-top:12px;transition:all .2s}
+.book-all-btn:hover{background:#b07220}
+.share-btn{width:100%;padding:10px;background:rgba(255,255,255,.07);border:.5px solid rgba(255,255,255,.12);color:rgba(255,255,255,.7);border-radius:9px;font-size:13.5px;cursor:pointer;font-family:'Outfit',sans-serif;margin-top:8px;transition:all .2s}
+.share-btn:hover{background:rgba(255,255,255,.12);color:#fff}
+
+/* MIDDLE — MAP */
+.map-panel{display:flex;flex-direction:column;position:relative}
+.map-panel-head{padding:14px 20px;border-bottom:.5px solid rgba(255,255,255,.07);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;background:rgba(255,255,255,.03)}
+.map-controls{display:flex;gap:8px}
+.map-ctrl-btn{padding:6px 12px;background:rgba(255,255,255,.07);border:.5px solid rgba(255,255,255,.1);border-radius:7px;color:rgba(255,255,255,.6);font-size:12.5px;cursor:pointer;font-family:'Outfit',sans-serif;transition:all .2s}
+.map-ctrl-btn:hover,.map-ctrl-btn.active{background:rgba(27,77,126,.3);color:#7eb8f7;border-color:rgba(27,77,126,.4)}
+#mainMap{flex:1;min-height:400px}
+
+/* CURRENT STOP CARD */
+.current-stop-card{position:absolute;bottom:20px;left:20px;right:20px;background:rgba(11,24,41,.95);backdrop-filter:blur(20px);border:.5px solid rgba(255,255,255,.12);border-radius:12px;padding:16px;z-index:500;display:none}
+.current-stop-card.show{display:block;animation:slideUp .3s ease}
+@keyframes slideUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.csc-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.csc-icon{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.csc-name{font-size:15px;font-weight:600;color:#fff}
+.csc-time{font-size:12px;color:rgba(255,255,255,.5);margin-top:2px}
+.csc-details{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.csc-detail{text-align:center;background:rgba(255,255,255,.05);border-radius:8px;padding:8px}
+.csc-detail-val{font-size:15px;font-weight:600;color:#fff}
+.csc-detail-label{font-size:11px;color:rgba(255,255,255,.4);margin-top:2px}
+.csc-actions{display:flex;gap:8px}
+.csc-btn-book{flex:1;padding:9px;background:var(--peak);color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;font-family:'Outfit',sans-serif}
+.csc-btn-close{padding:9px 14px;background:rgba(255,255,255,.07);border:.5px solid rgba(255,255,255,.1);border-radius:8px;color:rgba(255,255,255,.6);cursor:pointer;font-family:'Outfit',sans-serif;font-size:13px}
+
+/* RIGHT — SERVICES + BUDGET */
+.right-panel{background:rgba(255,255,255,.02);border-left:.5px solid rgba(255,255,255,.07);display:flex;flex-direction:column;overflow:hidden}
+.right-tabs{display:flex;border-bottom:.5px solid rgba(255,255,255,.07);flex-shrink:0}
+.right-tab{flex:1;padding:14px;text-align:center;font-size:13px;color:rgba(255,255,255,.45);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;font-family:'Outfit',sans-serif;background:none;border-top:none;border-left:none;border-right:none}
+.right-tab.active{color:#fff;border-bottom-color:var(--gold)}
+.right-content{flex:1;overflow-y:auto;padding:16px}
+.right-content::-webkit-scrollbar{width:4px}
+.right-content::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:2px}
+
+/* SERVICE SUGGESTIONS */
+.suggestion-search{padding:10px 14px;background:rgba(255,255,255,.06);border:.5px solid rgba(255,255,255,.1);border-radius:8px;color:#fff;font-size:13.5px;font-family:'Outfit',sans-serif;outline:none;width:100%;margin-bottom:12px}
+.suggestion-search::placeholder{color:rgba(255,255,255,.3)}
+.suggestion-search:focus{border-color:rgba(200,136,42,.4)}
+.service-card{background:rgba(255,255,255,.04);border:.5px solid rgba(255,255,255,.07);border-radius:10px;padding:14px;margin-bottom:10px;cursor:pointer;transition:all .2s}
+.service-card:hover{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12)}
+.sc-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.sc-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.sc-info{flex:1;min-width:0}
+.sc-name{font-size:13.5px;font-weight:500;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-meta{font-size:12px;color:rgba(255,255,255,.45);margin-top:2px}
+.sc-price{font-size:14px;font-weight:600;color:var(--gold);flex-shrink:0}
+.sc-footer{display:flex;align-items:center;justify-content:space-between}
+.sc-rating{font-size:12px;color:rgba(255,255,255,.5);display:flex;align-items:center;gap:4px}
+.sc-stars{color:var(--gold);font-size:11px}
+.sc-add-btn{padding:5px 12px;background:rgba(200,136,42,.15);border:.5px solid rgba(200,136,42,.3);border-radius:6px;color:var(--gold);font-size:12px;cursor:pointer;font-family:'Outfit',sans-serif;transition:all .2s}
+.sc-add-btn:hover{background:rgba(200,136,42,.25)}
+
+/* ONLINE BADGE */
+.online-badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 8px;border-radius:10px;font-weight:500}
+.ob-online{background:rgba(74,222,128,.1);color:#4ade80}
+.ob-busy{background:rgba(200,136,42,.1);color:var(--gold)}
+.ob-away{background:rgba(107,95,85,.1);color:rgba(255,255,255,.4)}
+
+/* BUDGET PANEL */
+.budget-section-title{font-size:13px;font-weight:600;color:rgba(255,255,255,.6);text-transform:uppercase;letter-spacing:.7px;margin-bottom:12px}
+.budget-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:.5px solid rgba(255,255,255,.06)}
+.budget-item:last-child{border-bottom:none}
+.bi-icon-wrap{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.bi-info{flex:1}
+.bi-name{font-size:13.5px;color:#fff;font-weight:500}
+.bi-count{font-size:12px;color:rgba(255,255,255,.4);margin-top:1px}
+.bi-val{font-size:14px;font-weight:600;color:#fff}
+.budget-bar{height:4px;background:rgba(255,255,255,.07);border-radius:2px;margin-top:4px;overflow:hidden}
+.budget-bar-fill{height:100%;border-radius:2px}
+.budget-summary{background:rgba(200,136,42,.08);border:.5px solid rgba(200,136,42,.2);border-radius:10px;padding:14px;margin-top:14px}
+.bs-row{display:flex;justify-content:space-between;font-size:13.5px;padding:4px 0;border-bottom:.5px solid rgba(255,255,255,.06)}
+.bs-row:last-child{border-bottom:none;font-weight:600;padding-top:10px;margin-top:6px}
+.bs-label{color:rgba(255,255,255,.6)}
+.bs-val{color:#fff}
+.bs-total-val{color:var(--gold);font-family:'Cormorant Garamond',serif;font-size:20px}
+
+/* GROUP PANEL */
+.group-create-form{background:rgba(255,255,255,.04);border:.5px solid rgba(255,255,255,.08);border-radius:10px;padding:16px;margin-bottom:14px}
+.group-form-title{font-size:14px;font-weight:600;color:#fff;margin-bottom:14px}
+.group-input{padding:9px 12px;background:rgba(255,255,255,.07);border:.5px solid rgba(255,255,255,.1);border-radius:8px;color:#fff;font-size:13px;font-family:'Outfit',sans-serif;outline:none;width:100%;margin-bottom:8px}
+.group-input::placeholder{color:rgba(255,255,255,.3)}
+.group-input:focus{border-color:rgba(200,136,42,.4)}
+.group-create-btn{width:100%;padding:10px;background:var(--peak);color:#fff;border:none;border-radius:8px;font-size:13.5px;font-weight:500;cursor:pointer;font-family:'Outfit',sans-serif;transition:all .2s}
+.group-create-btn:hover{background:#133d66}
+.group-member-item{display:flex;align-items:center;gap:10px;padding:10px;background:rgba(255,255,255,.04);border-radius:8px;margin-bottom:6px}
+.gmi-avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0}
+.gmi-name{font-size:13.5px;font-weight:500;color:#fff;flex:1}
+.gmi-status{font-size:12px;color:rgba(255,255,255,.4)}
+.gmi-cost{font-size:13px;font-weight:600;color:var(--gold)}
+
+/* TOAST */
+.toast-wrap{position:fixed;top:80px;right:24px;z-index:3000;display:flex;flex-direction:column;gap:8px}
+.toast{background:rgba(11,24,41,.95);backdrop-filter:blur(20px);border:.5px solid rgba(255,255,255,.12);border-radius:9px;padding:12px 18px;box-shadow:0 8px 32px rgba(0,0,0,.4);font-size:13.5px;color:#fff;max-width:300px}
+.toast.t-success{border-left:3px solid #4ade80}
+.toast.t-error{border-left:3px solid #fc8181}
+.toast.t-info{border-left:3px solid #7eb8f7}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:2000;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px)}
+.modal-overlay.open{display:flex}
+.modal-box{background:#0d1829;border:.5px solid rgba(255,255,255,.12);border-radius:14px;max-width:480px;width:100%;padding:28px}
+.modal-title{font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:700;color:#fff;margin-bottom:6px}
+.modal-sub{font-size:13.5px;color:rgba(255,255,255,.5);margin-bottom:20px}
+.modal-actions{display:flex;gap:10px;margin-top:20px;justify-content:flex-end}
+.modal-btn-cancel{padding:10px 18px;background:rgba(255,255,255,.07);border:.5px solid rgba(255,255,255,.12);border-radius:8px;color:rgba(255,255,255,.6);cursor:pointer;font-family:'Outfit',sans-serif;font-size:13.5px}
+.modal-btn-ok{padding:10px 22px;background:var(--gold);color:#fff;border:none;border-radius:8px;font-size:13.5px;font-weight:500;cursor:pointer;font-family:'Outfit',sans-serif}
+
+@media(max-width:1200px){
+    .trip-body{grid-template-columns:320px 1fr}
+    .right-panel{display:none}
+}
+@media(max-width:900px){
+    .trip-body{grid-template-columns:1fr;grid-template-rows:auto 400px}
+    .timeline-panel{max-height:400px}
+    .top-section{padding:32px 20px 24px}
+    .nav{padding:0 20px}
+    .trip-meta-form{grid-template-columns:1fr 1fr}
+}
+</style>
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+    if(typeof L === 'undefined') return;
+    var _origMarker  = L.marker.bind(L);
+    var _origSetView = L.Map.prototype.setView;
+    L.marker = function(latlng, options){
+        if(!latlng || !latlng[0] || !latlng[1] || isNaN(latlng[0]) || isNaN(latlng[1])){
+            latlng = [30, 65];
+        }
+        return _origMarker(latlng, options);
+    };
+    L.Map.prototype.setView = function(center, zoom, options){
+        if(!center || isNaN(center[0]) || isNaN(center[1])){
+            center = [30, 65];
+        }
+        return _origSetView.call(this, center, zoom, options);
+    };
+});
+</script>
+</head>
+<body>
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- NAV -->
+<nav class="nav">
+    <a href="index.html" class="nav-logo">Raahi<span>Bazar</span></a>
+    <div class="nav-right">
+        <a href="gigs.html" class="nav-btn nav-btn-ghost">Browse Gigs</a>
+        <a href="index.html" class="nav-btn nav-btn-ghost">Home</a>
+        <a href="dashboard.html" class="nav-btn nav-btn-gold" id="dashBtn">My Account</a>
+    </div>
+</nav>
+
+<div class="page">
+
+    <!-- TOP SECTION -->
+    <div class="top-section">
+        <div class="top-inner">
+            <h1 class="top-title">Plan Your Perfect <span>Trip</span></h1>
+            <p class="top-sub">Build your complete itinerary. Book every service in one place. See your route live on the map.</p>
+            <div class="trip-meta-form">
+                <div class="tmf-group">
+                    <div class="tmf-label">Destination</div>
+                    <input class="tmf-input" type="text" id="dest" placeholder="e.g. Hunza, Lahore, Karachi...">
+                </div>
+                <div class="tmf-group">
+                    <div class="tmf-label">Start Date</div>
+                    <input class="tmf-input" type="date" id="startDate">
+                </div>
+                <div class="tmf-group">
+                    <div class="tmf-label">End Date</div>
+                    <input class="tmf-input" type="date" id="endDate">
+                </div>
+                <div class="tmf-group">
+                    <div class="tmf-label">Travelers</div>
+                    <select class="tmf-select" id="travelers">
+                        <option value="1">1 Person</option>
+                        <option value="2">2 People</option>
+                        <option value="3">3 People</option>
+                        <option value="4">4 People</option>
+                        <option value="5">5 People</option>
+                        <option value="6">6+ People</option>
+                    </select>
+                </div>
+                <button class="tmf-btn" onclick="searchDestination()">Find Services</button>
+            </div>
+            <div class="sample-trips">
+                <span class="sample-label">Quick load:</span>
+                <button class="sample-btn" onclick="loadSample('hunza')">Hunza 3 Days</button>
+                <button class="sample-btn" onclick="loadSample('lahore')">Lahore 2 Days</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN TRIP BODY -->
+    <div class="trip-body">
+
+        <!-- LEFT — TIMELINE -->
+        <div class="timeline-panel">
+            <div class="panel-head">
+                <div>
+                    <h3>Itinerary</h3>
+                    <div class="panel-sub" id="tripSummaryText">No trip planned yet</div>
+                </div>
+                <button class="add-stop-btn" onclick="toggleAddStop()">+ Add Stop</button>
+            </div>
+
+            <div class="timeline-scroll" id="timelineScroll">
+                <div class="tl-empty">
+                    <div class="tl-empty-icon">🗺️</div>
+                    <div class="tl-empty-text">Enter a destination above or load a sample trip</div>
+                    <button class="sample-btn" onclick="loadSample('hunza')" style="margin:0 auto;display:block">Load Hunza Sample</button>
+                </div>
+            </div>
+
+            <!-- ADD STOP FORM -->
+            <div class="add-stop-panel" id="addStopPanel">
+                <div class="asp-title">Add New Stop</div>
+                <div class="asp-grid">
+                    <div class="asp-group">
+                        <div class="asp-label">Day</div>
+                        <input class="asp-input" type="number" id="asp-day" placeholder="1" min="1" max="30" value="1">
+                    </div>
+                    <div class="asp-group">
+                        <div class="asp-label">Time</div>
+                        <input class="asp-input" type="time" id="asp-time" value="09:00">
+                    </div>
+                </div>
+                <div class="asp-group" style="margin-bottom:8px">
+                    <div class="asp-label">Service Type</div>
+                    <select class="asp-select" id="asp-type">
+                        <option value="hotel">Hotel / Stay</option>
+                        <option value="transport">Driver / Transport</option>
+                        <option value="guide">Tour Guide</option>
+                        <option value="food">Food / Restaurant</option>
+                        <option value="flight">Flight / Ticket</option>
+                        <option value="photography">Photography</option>
+                        <option value="activity">Activity / Experience</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+                <div class="asp-group" style="margin-bottom:8px">
+                    <div class="asp-label">Description</div>
+                    <input class="asp-input" type="text" id="asp-desc" placeholder="e.g. Check in Grand Hotel...">
+                </div>
+                <div class="asp-grid" style="margin-bottom:10px">
+                    <div class="asp-group">
+                        <div class="asp-label">Cost (PKR)</div>
+                        <input class="asp-input" type="number" id="asp-cost" placeholder="0" min="0">
+                    </div>
+                    <div class="asp-group">
+                        <div class="asp-label">Provider (optional)</div>
+                        <input class="asp-input" type="text" id="asp-provider" placeholder="Provider name">
+                    </div>
+                </div>
+                <div class="asp-row">
+                    <button class="asp-btn-add" onclick="addStop()">Add to Timeline</button>
+                    <button class="asp-btn-cancel" onclick="toggleAddStop()">Cancel</button>
+                </div>
+            </div>
+
+            <!-- TOTAL FOOTER -->
+            <div class="timeline-footer" id="timelineFooter" style="display:none">
+                <div class="total-row"><span class="total-label">Stops</span><span class="total-val" id="footer-stops">0</span></div>
+                <div class="total-row"><span class="total-label">Days</span><span class="total-val" id="footer-days">0</span></div>
+                <div class="total-row"><span class="total-label">Services booked</span><span class="total-val" id="footer-services">0</span></div>
+                <div class="total-row"><span class="total-label">RaahiBazar fee (5%)</span><span class="total-val" id="footer-fee">Rs 0</span></div>
+                <div class="total-grand">
+                    <span class="total-grand-label">Total Trip Cost</span>
+                    <span class="total-grand-val" id="footer-total">Rs 0</span>
+                </div>
+                <button class="book-all-btn" onclick="bookAllServices()">Book All Services</button>
+                <button class="share-btn" onclick="shareTrip()">Share Trip Plan</button>
+            </div>
+        </div>
+
+        <!-- MIDDLE — MAP -->
+        <div class="map-panel">
+            <div class="map-panel-head">
+                <div style="font-size:14px;font-weight:500;color:#fff" id="mapTitle">Trip Route Map</div>
+                <div class="map-controls">
+                    <button class="map-ctrl-btn active" onclick="setMapView('route',this)">Route</button>
+                    <button class="map-ctrl-btn" onclick="setMapView('satellite',this)">Satellite</button>
+                    <button class="map-ctrl-btn" onclick="fitMapBounds()">Fit All</button>
+                    <button class="map-ctrl-btn" onclick="showCurrentLocation()">My Location</button>
+                </div>
+            </div>
+            <div id="mainMap"></div>
+
+            <!-- CURRENT STOP POPUP -->
+            <div class="current-stop-card" id="currentStopCard">
+                <div class="csc-head">
+                    <div class="csc-icon" id="csc-icon">🏨</div>
+                    <div>
+                        <div class="csc-name" id="csc-name">Stop Name</div>
+                        <div class="csc-time" id="csc-time">Day 1 · 09:00 AM</div>
+                    </div>
+                    <button class="csc-btn-close" onclick="closeStopCard()" style="margin-left:auto">✕</button>
+                </div>
+                <div class="csc-details">
+                    <div class="csc-detail"><div class="csc-detail-val" id="csc-cost">Rs 0</div><div class="csc-detail-label">Cost</div></div>
+                    <div class="csc-detail"><div class="csc-detail-val" id="csc-type">Hotel</div><div class="csc-detail-label">Type</div></div>
+                    <div class="csc-detail"><div class="csc-detail-val" id="csc-day">Day 1</div><div class="csc-detail-label">Day</div></div>
+                </div>
+                <div class="csc-actions">
+                    <button class="csc-btn-book" id="csc-book-btn">Book This Service</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT — SERVICES + BUDGET -->
+        <div class="right-panel">
+            <div class="right-tabs">
+                <button class="right-tab active" onclick="showRightTab('services',this)">Available Services</button>
+                <button class="right-tab" onclick="showRightTab('budget',this)">Budget</button>
+                <button class="right-tab" onclick="showRightTab('group',this)">Group</button>
+            </div>
+
+            <!-- SERVICES TAB -->
+            <div class="right-content" id="tab-services">
+                <input class="suggestion-search" type="text" id="serviceSearch" placeholder="Search services..." oninput="filterServices()">
+                <div id="servicesList">
+                    <div style="text-align:center;padding:32px;color:rgba(255,255,255,.35)">Enter a destination to see available services</div>
+                </div>
+            </div>
+
+            <!-- BUDGET TAB -->
+            <div class="right-content" id="tab-budget" style="display:none">
+                <div class="budget-section-title">Breakdown by Category</div>
+                <div id="budgetBreakdown">
+                    <div style="text-align:center;padding:32px;color:rgba(255,255,255,.35)">Add stops to see budget breakdown</div>
+                </div>
+                <div class="budget-summary" id="budgetSummary" style="display:none">
+                    <div class="bs-row"><span class="bs-label">Subtotal</span><span class="bs-val" id="bs-subtotal">Rs 0</span></div>
+                    <div class="bs-row"><span class="bs-label">RaahiBazar fee (5%)</span><span class="bs-val" style="color:var(--gold)" id="bs-fee">Rs 0</span></div>
+                    <div class="bs-row"><span class="bs-label">Per person</span><span class="bs-val" id="bs-perperson">Rs 0</span></div>
+                    <div class="bs-row"><span class="bs-label">Total</span><span class="bs-total-val" id="bs-total">Rs 0</span></div>
+                </div>
+            </div>
+
+            <!-- GROUP TAB -->
+            <div class="right-content" id="tab-group" style="display:none">
+                <div class="group-create-form">
+                    <div class="group-form-title">Create Group Trip</div>
+                    <input class="group-input" type="text" id="group-name" placeholder="Group name e.g. Friends Hunza Trip">
+                    <input class="group-input" type="number" id="group-max" placeholder="Max members (e.g. 8)" min="2" max="50">
+                    <input class="group-input" type="text" id="group-whatsapp" placeholder="WhatsApp group link (optional)">
+                    <button class="group-create-btn" onclick="createGroup()">Create Group & Share</button>
+                </div>
+                <div id="groupMembersList">
+                    <div style="font-size:13px;color:rgba(255,255,255,.4);text-align:center;padding:20px">Create a group to manage members and split costs</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- BOOK ALL MODAL -->
+<div class="modal-overlay" id="bookAllModal">
+    <div class="modal-box">
+        <div class="modal-title">Book All Services</div>
+        <div class="modal-sub">This will create bookings for all unbooked services in your trip plan.</div>
+        <div id="bookAllList" style="margin-bottom:16px"></div>
+        <div style="display:flex;justify-content:space-between;padding:12px;background:rgba(200,136,42,.08);border-radius:8px;border:.5px solid rgba(200,136,42,.2)">
+            <span style="font-size:14px;color:rgba(255,255,255,.7)">Total</span>
+            <span style="font-size:18px;font-weight:700;color:var(--gold);font-family:'Cormorant Garamond',serif" id="bookAllTotal">Rs 0</span>
+        </div>
+        <div class="modal-actions">
+            <button class="modal-btn-cancel" onclick="closeModal('bookAllModal')">Cancel</button>
+            <button class="modal-btn-ok" onclick="confirmBookAll()">Confirm All Bookings</button>
+        </div>
+    </div>
+</div>
+
+<script>
+var BACKEND  = ((location.protocol==='file:'||/^550\d$/.test(location.port))?'http://localhost:5000':'');
+var tripStops = [];
+var allGigs   = [];
+var map = null, markers = [], routeLine = null;
+var currentUser = JSON.parse(localStorage.getItem('raahibazar_user')||'null');
+
+var CAT_COLORS = {hotel:'#1b4d7e',guide:'#c8882a',transport:'#2e6e45',homestay:'#a03c32',worker:'#be8c14',food:'#6040a0',photography:'#1e788c',flight:'#a03c32',activity:'#be8c14',other:'#888'};
+var CAT_ICONS  = {hotel:'🏨',guide:'🧭',transport:'🚗',homestay:'🏡',worker:'⚡',food:'🍲',photography:'📷',flight:'✈️',activity:'🎯',other:'📍'};
+var CAT_COORDS = {
+    hunza:[36.3167,74.6500], lahore:[31.5204,74.3587],
+    karachi:[24.8607,67.0011], islamabad:[33.6844,73.0479]
+};
+
+var SAMPLES = {
+    hunza:{dest:'Hunza Valley, Pakistan',days:3,travelers:2,stops:[
+        {day:1,time:'08:00',type:'flight',desc:'Islamabad to Gilgit flight',cost:45,lat:33.6844,lng:73.0479,provider:'PIA Airlines'},
+        {day:1,time:'10:30',type:'transport',desc:'Airport pickup — Gilgit to Hunza',cost:25,lat:35.9224,lng:74.3142,provider:'Ali Driver'},
+        {day:1,time:'13:00',type:'hotel',desc:'Eagle Nest Hotel — Hunza Valley',cost:80,lat:36.3167,lng:74.6500,provider:'Eagle Nest'},
+        {day:1,time:'20:00',type:'food',desc:'Traditional Hunza dinner at hotel',cost:20,lat:36.3167,lng:74.6500,provider:'Local Cook Sara'},
+        {day:2,time:'07:00',type:'guide',desc:'Attabad Lake and Passu Cones tour',cost:55,lat:36.3500,lng:74.8000,provider:'Ahmed Guide'},
+        {day:2,time:'13:00',type:'food',desc:'Lunch — Trout fish by Attabad Lake',cost:18,lat:36.3500,lng:74.8000,provider:'Lake Restaurant'},
+        {day:2,time:'19:00',type:'photography',desc:'Sunset photography — Baltit Fort',cost:35,lat:36.3208,lng:74.6508,provider:'Imran Photos'},
+        {day:3,time:'06:00',type:'guide',desc:'Rakaposhi viewpoint sunrise hike',cost:40,lat:36.1500,lng:74.4900,provider:'Hassan Trek'},
+        {day:3,time:'12:00',type:'transport',desc:'Hunza to Islamabad — return',cost:30,lat:33.6844,lng:73.0479,provider:'Ali Driver'},
+    ]},
+    lahore:{dest:'Lahore, Pakistan',days:2,travelers:2,stops:[
+        {day:1,time:'09:00',type:'guide',desc:'Lahore Fort and Badshahi Mosque',cost:35,lat:31.5882,lng:74.3159,provider:'Guide Bilal'},
+        {day:1,time:'13:00',type:'food',desc:'Lunch — Walled City food tour',cost:20,lat:31.5788,lng:74.3167,provider:'Food Tour Lahore'},
+        {day:1,time:'16:00',type:'hotel',desc:'Check in — Avari Hotel Lahore',cost:75,lat:31.5204,lng:74.3587,provider:'Avari Hotel'},
+        {day:2,time:'09:00',type:'guide',desc:'Shalimar Gardens + Wagah Border',cost:45,lat:31.5926,lng:74.3975,provider:'Guide Bilal'},
+        {day:2,time:'19:00',type:'food',desc:'Dinner — Lakshmi Chowk',cost:15,lat:31.5597,lng:74.3236,provider:'Lakshmi Restaurant'},
+    ]},
+};
+
+// ===== INIT =====
+window.addEventListener('DOMContentLoaded', function(){
+    initMap();
+    setDefaultDates();
+    loadGigsFromAPI();
+    // Check URL params
+    var params = new URLSearchParams(window.location.search);
+    var dest   = params.get('dest');
+    if(dest){
+        document.getElementById('dest').value = dest;
+        searchDestination();
+    }
+    // Update nav
+    if(currentUser){
+        document.getElementById('dashBtn').textContent = currentUser.name ? currentUser.name.split(' ')[0] : 'My Account';
+    }
+});
+
+function setDefaultDates(){
+    var tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate()+1);
+    var nextWeek = new Date(); nextWeek.setDate(nextWeek.getDate()+7);
+    document.getElementById('startDate').value = tomorrow.toISOString().split('T')[0];
+    document.getElementById('endDate').value   = nextWeek.toISOString().split('T')[0];
+}
+
+// ===== MAP =====
+function initMap(){
+    map = L.map('mainMap', {zoomControl:true}).setView([30.3753,69.3451],5);
+    map.setMaxBounds([[23.3,60.8],[37.2,77.9]]);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'OpenStreetMap',maxZoom:18}).addTo(map);
+}
+
+function setMapView(type, btn){
+    document.querySelectorAll('.map-ctrl-btn').forEach(function(b){b.classList.remove('active');});
+    btn.classList.add('active');
+    if(type==='satellite'){
+        map.eachLayer(function(l){ if(l._url) map.removeLayer(l); });
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'Esri'}).addTo(map);
+    } else {
+        map.eachLayer(function(l){ if(l._url) map.removeLayer(l); });
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'OpenStreetMap'}).addTo(map);
+    }
+    redrawRouteOnMap();
+}
+
+function fitMapBounds(){
+    if(!markers.length) return;
+    var bounds = markers.map(function(m){return m.getLatLng();});
+    map.fitBounds(bounds,{padding:[40,40]});
+}
+
+function showCurrentLocation(){
+    if(!navigator.geolocation){ toast('Geolocation not supported','t-error'); return; }
+    navigator.geolocation.getCurrentPosition(function(pos){
+        var lat = pos.coords.latitude, lng = pos.coords.longitude;
+        var youIcon = L.divIcon({className:'',html:'<div style="width:20px;height:20px;border-radius:50%;background:#4ade80;border:3px solid #fff;box-shadow:0 0 0 4px rgba(74,222,128,.3)"></div>',iconSize:[20,20]});
+        L.marker([lat,lng],{icon:youIcon}).addTo(map).bindPopup('You are here').openPopup();
+        map.setView([lat,lng],12);
+        toast('Location found!','t-info');
+    },function(){ toast('Could not get your location','t-error'); });
+}
+
+function updateMap(){
+    // Remove old markers and route
+    markers.forEach(function(m){m.remove();});
+    markers=[];
+    if(routeLine){routeLine.remove();routeLine=null;}
+    var bounds=[], coords=[];
+    tripStops.forEach(function(stop,i){
+        if(!stop.lat||!stop.lng) return;
+        var cl   = CAT_COLORS[stop.type]||'#888';
+        var icon = CAT_ICONS[stop.type]||'📍';
+        var divIcon = L.divIcon({className:'',
+            html:'<div style="position:relative">'
+                +'<div style="width:36px;height:36px;border-radius:50%;background:'+cl+';border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 3px 12px rgba(0,0,0,.4);cursor:pointer">'+icon+'</div>'
+                +'<div style="position:absolute;top:-8px;right:-4px;width:18px;height:18px;border-radius:50%;background:#0b1829;border:2px solid '+cl+';display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff">'+(i+1)+'</div>'
+                +'</div>',
+            iconSize:[36,36],iconAnchor:[18,18]});
+        var marker = L.marker([(stop.lat||30),(stop.lng||65)],{icon:divIcon}).addTo(map);
+        marker.on('click',function(){showStopCard(stop,i);});
+        marker.bindTooltip('Day '+stop.day+' · '+stop.time+' · '+stop.desc,{direction:'top',offset:[0,-20]});
+        markers.push(marker);
+        bounds.push([stop.lat,stop.lng]);
+        coords.push([stop.lat,stop.lng]);
+    });
+    // Draw route
+    if(coords.length>1){
+        routeLine = L.polyline(coords,{color:'rgba(200,136,42,.7)',weight:3,dashArray:'8,6'}).addTo(map);
+        if(bounds.length) map.fitBounds(bounds,{padding:[40,40]});
+    } else if(bounds.length===1){
+        map.setView(bounds[0],12);
+    }
+    document.getElementById('mapTitle').textContent = tripStops.length ? document.getElementById('dest').value||'Trip Route' : 'Trip Route Map';
+}
+
+function redrawRouteOnMap(){ updateMap(); }
+
+function showStopCard(stop, i){
+    var cl   = CAT_COLORS[stop.type]||'#888';
+    var icon = CAT_ICONS[stop.type]||'📍';
+    document.getElementById('csc-icon').style.background = cl + '33';
+    document.getElementById('csc-icon').textContent      = icon;
+    document.getElementById('csc-name').textContent      = stop.desc;
+    document.getElementById('csc-time').textContent      = 'Day ' + stop.day + ' · ' + stop.time + (stop.provider?' · '+stop.provider:'');
+    document.getElementById('csc-cost').textContent      = 'Rs ' + stop.cost;
+    document.getElementById('csc-type').textContent      = stop.type.charAt(0).toUpperCase()+stop.type.slice(1);
+    document.getElementById('csc-day').textContent       = 'Day ' + stop.day;
+    var bookBtn = document.getElementById('csc-book-btn');
+    if(stop.gigId){
+        bookBtn.onclick = function(){ location.href='booking.html?id='+stop.gigId; };
+        bookBtn.style.display = 'block';
+        bookBtn.textContent = 'Book This Service';
+    } else {
+        bookBtn.textContent = 'Find Similar Service';
+        bookBtn.onclick = function(){ location.href='gigs.html?q='+encodeURIComponent(stop.type); };
+    }
+    document.getElementById('currentStopCard').classList.add('show');
+}
+
+function closeStopCard(){ document.getElementById('currentStopCard').classList.remove('show'); }
+
+// ===== LOAD GIGS =====
+async function loadGigsFromAPI(){
+    try {
+        var res  = await fetch(BACKEND+'/api/gigs');
+        var data = await res.json();
+        allGigs  = data.gigs||[];
+    } catch(e){ allGigs=[]; }
+}
+
+// ===== SEARCH DESTINATION =====
+async function searchDestination(){
+    var dest = document.getElementById('dest').value.trim();
+    if(!dest){ toast('Please enter a destination','t-error'); return; }
+    toast('Finding services in ' + dest + '...','t-info');
+    var key  = dest.toLowerCase().split(',')[0].trim();
+    var matching = allGigs.filter(function(g){
+        return (g.city+' '+g.country+' '+(g.description||'')+' '+(g.keywords||'')).toLowerCase().includes(key);
+    });
+    renderServicesList(matching.length ? matching : allGigs.slice(0,10));
+    // Fly map to destination
+    var coordKey = Object.keys(CAT_COORDS).find(function(k){ return dest.toLowerCase().includes(k); });
+    if(coordKey) map.flyTo(CAT_COORDS[coordKey], 10, {duration:1.5});
+    toast('Found ' + matching.length + ' services near ' + dest, 't-info');
+}
+
+function filterServices(){
+    var q = document.getElementById('serviceSearch').value.toLowerCase();
+    var filtered = allGigs.filter(function(g){
+        return (g.title+' '+(g.category||'')+' '+( g.city||'')+' '+(g.keywords||'')).toLowerCase().includes(q);
+    });
+    renderServicesList(filtered);
+}
+
+function renderServicesList(gigs){
+    var el = document.getElementById('servicesList');
+    if(!gigs.length){ el.innerHTML='<div style="text-align:center;padding:24px;color:rgba(255,255,255,.35)">No services found</div>'; return; }
+    var statuses = ['online','online','busy','away','online'];
+    el.innerHTML = gigs.slice(0,20).map(function(g,i){
+        var cl     = CAT_COLORS[g.category]||'#888';
+        var icon   = CAT_ICONS[g.category]||'🌍';
+        var status = statuses[i%statuses.length];
+        var obClass= {online:'ob-online',busy:'ob-busy',away:'ob-away'}[status];
+        var obText = {online:'Online',busy:'In session',away:'Away'}[status];
+        var stars  = '';
+        for(var s=0;s<5;s++) stars+=s<Math.floor(g.rating||0)?'★':'☆';
+        return '<div class="service-card" onclick="addGigToTrip(\''+g.id+'\')">'
+            +'<div class="sc-head">'
+            +'<div class="sc-icon" style="background:'+cl+'33">'+icon+'</div>'
+            +'<div class="sc-info"><div class="sc-name">'+g.title+'</div><div class="sc-meta">'+g.city+', '+g.country+' · '+g.category+'</div></div>'
+            +'<div class="sc-price">Rs '+g.price+'</div>'
+            +'</div>'
+            +'<div class="sc-footer">'
+            +'<div style="display:flex;align-items:center;gap:6px">'
+            +'<div class="sc-rating"><span class="sc-stars">'+stars+'</span> '+(g.rating||0)+' ('+( g.review_count||0)+')</div>'
+            +'<span class="online-badge '+obClass+'">'+obText+'</span>'
+            +'</div>'
+            +'<button class="sc-add-btn">+ Add to Trip</button>'
+            +'</div></div>';
+    }).join('');
+}
+
+function addGigToTrip(gigId){
+    var gig = allGigs.find(function(g){return g.id===gigId;});
+    if(!gig) return;
+    var maxDay = tripStops.length ? Math.max.apply(null,tripStops.map(function(s){return s.day;})) : 1;
+    tripStops.push({
+        day:      maxDay,
+        time:     '10:00',
+        type:     gig.category,
+        desc:     gig.title,
+        cost:     gig.price,
+        lat:      gig.lat,
+        lng:      gig.lng,
+        provider: gig.city+', '+gig.country,
+        gigId:    gig.id
+    });
+    tripStops.sort(function(a,b){return a.day-b.day||a.time.localeCompare(b.time);});
+    renderTimeline();
+    updateMap();
+    updateBudget();
+    toast(gig.title + ' added to trip!','t-info');
+}
+
+// ===== LOAD SAMPLE =====
+function loadSample(name){
+    var sample = SAMPLES[name];
+    if(!sample) return;
+    tripStops = sample.stops.map(function(s){
+        return Object.assign({},s,{cost:Number(s.cost||0)*280});
+    });
+    document.getElementById('dest').value = sample.dest;
+    renderTimeline();
+    updateMap();
+    updateBudget();
+    renderServicesList(allGigs.slice(0,10));
+    toast('Loaded ' + sample.dest + ' trip plan!','t-info');
+}
+
+// ===== ADD STOP =====
+function toggleAddStop(){
+    var panel = document.getElementById('addStopPanel');
+    panel.classList.toggle('show');
+    if(panel.classList.contains('show')){
+        var maxDay = tripStops.length ? Math.max.apply(null,tripStops.map(function(s){return s.day;})) : 1;
+        document.getElementById('asp-day').value = maxDay;
+    }
+}
+
+function addStop(){
+    var day      = parseInt(document.getElementById('asp-day').value)||1;
+    var time     = document.getElementById('asp-time').value||'09:00';
+    var type     = document.getElementById('asp-type').value;
+    var desc     = document.getElementById('asp-desc').value.trim();
+    var cost     = parseFloat(document.getElementById('asp-cost').value)||0;
+    var provider = document.getElementById('asp-provider').value.trim();
+    if(!desc){ toast('Please enter a description','t-error'); return; }
+    tripStops.push({day,time,type,desc,cost,provider,lat:null,lng:null});
+    tripStops.sort(function(a,b){return a.day-b.day||a.time.localeCompare(b.time);});
+    renderTimeline();
+    updateBudget();
+    document.getElementById('asp-desc').value     = '';
+    document.getElementById('asp-cost').value     = '';
+    document.getElementById('asp-provider').value = '';
+    toggleAddStop();
+    toast('Stop added to itinerary!','t-info');
+}
+
+// ===== RENDER TIMELINE =====
+function renderTimeline(){
+    var scroll = document.getElementById('timelineScroll');
+    if(!tripStops.length){
+        scroll.innerHTML='<div class="tl-empty"><div class="tl-empty-icon">🗺️</div><div class="tl-empty-text">No stops yet. Add stops or load a sample trip.</div></div>';
+        document.getElementById('timelineFooter').style.display='none';
+        document.getElementById('tripSummaryText').textContent='No trip planned yet';
+        return;
+    }
+    // Group by day
+    var days = {};
+    tripStops.forEach(function(stop,i){
+        if(!days[stop.day]) days[stop.day]=[];
+        days[stop.day].push({stop,i});
+    });
+    var html = '';
+    var startDate = document.getElementById('startDate').value;
+    Object.keys(days).sort(function(a,b){return a-b;}).forEach(function(day){
+        var dayDate = '';
+        if(startDate){
+            var d = new Date(startDate);
+            d.setDate(d.getDate()+parseInt(day)-1);
+            dayDate = d.toLocaleDateString('en',{weekday:'short',month:'short',day:'numeric'});
+        }
+        var dayTotal = days[day].reduce(function(s,item){return s+item.stop.cost;},0);
+        html += '<div class="day-group">'
+            +'<div class="day-header">'
+            +'<div class="day-number">Day ' + day + '</div>'
+            +'<div class="day-date">' + dayDate + '</div>'
+            +'<div class="day-total">Rs ' + dayTotal.toFixed(0) + '</div>'
+            +'</div>';
+        days[day].forEach(function(item){
+            var stop = item.stop, i = item.i;
+            var cl   = CAT_COLORS[stop.type]||'#888';
+            var icon = CAT_ICONS[stop.type]||'📍';
+            html += '<div class="tl-item" onclick="clickStop('+i+')">'
+                +'<div class="tl-dot" style="background:'+cl+'22;border-color:'+cl+'44">'+icon+'</div>'
+                +'<div class="tl-info">'
+                +'<div class="tl-time-row"><span class="tl-time">'+stop.time+'</span>'
+                +(stop.lat?'<span class="tl-status-dot"></span><span class="tl-status-text">On map</span>':'')
+                +'</div>'
+                +'<div class="tl-name">'+stop.desc+'</div>'
+                +(stop.provider?'<div class="tl-provider">'+stop.provider+'</div>':'')
+                +'<div class="tl-cost">Rs '+stop.cost.toFixed(2)+'</div>'
+                +'<div class="tl-actions-row">'
+                +(stop.gigId?'<button class="tl-btn tl-btn-book" onclick="event.stopPropagation();location.href=\'booking.html?id='+stop.gigId+'\'">Book</button>':'<button class="tl-btn tl-btn-book" onclick="event.stopPropagation();findService(\''+stop.type+'\')">Find Service</button>')
+                +'<button class="tl-btn tl-btn-remove" onclick="event.stopPropagation();removeStop('+i+')">Remove</button>'
+                +'</div>'
+                +'</div>'
+                +'</div>';
+        });
+        html += '</div>';
+    });
+    scroll.innerHTML = html;
+
+    // Update footer
+    var total    = tripStops.reduce(function(s,stop){return s+stop.cost;},0);
+    var fee      = total*0.05;
+    var maxDay   = Math.max.apply(null,tripStops.map(function(s){return s.day;}));
+    var booked   = tripStops.filter(function(s){return s.gigId;}).length;
+    document.getElementById('footer-stops').textContent    = tripStops.length;
+    document.getElementById('footer-days').textContent     = maxDay;
+    document.getElementById('footer-services').textContent = booked + '/' + tripStops.length;
+    document.getElementById('footer-fee').textContent      = 'Rs ' + fee.toFixed(2);
+    document.getElementById('footer-total').textContent    = 'Rs ' + (total+fee).toFixed(2);
+    document.getElementById('timelineFooter').style.display = 'block';
+    document.getElementById('tripSummaryText').textContent  = tripStops.length + ' stops · ' + maxDay + ' days · Rs ' + total.toFixed(0);
+}
+
+function clickStop(i){
+    var stop = tripStops[i];
+    if(stop.lat && stop.lng){
+        map.flyTo([stop.lat,stop.lng],14,{duration:1});
+        showStopCard(stop,i);
+    }
+}
+
+function removeStop(i){
+    tripStops.splice(i,1);
+    renderTimeline();
+    updateMap();
+    updateBudget();
+    closeStopCard();
+}
+
+function findService(type){
+    location.href = 'gigs.html?cat=' + type;
+}
+
+// ===== BUDGET =====
+function updateBudget(){
+    if(!tripStops.length){
+        document.getElementById('budgetBreakdown').innerHTML='<div style="text-align:center;padding:32px;color:rgba(255,255,255,.35)">Add stops to see budget breakdown</div>';
+        document.getElementById('budgetSummary').style.display='none';
+        return;
+    }
+    var grouped = {};
+    tripStops.forEach(function(s){
+        if(!grouped[s.type]) grouped[s.type]={cost:0,count:0};
+        grouped[s.type].cost  += s.cost;
+        grouped[s.type].count += 1;
+    });
+    var total    = tripStops.reduce(function(s,stop){return s+stop.cost;},0);
+    var fee      = total*0.05;
+    var travelers= parseInt(document.getElementById('travelers').value)||1;
+    var perPerson= (total+fee)/travelers;
+    document.getElementById('budgetBreakdown').innerHTML = Object.entries(grouped).map(function(e){
+        var cl   = CAT_COLORS[e[0]]||'#888';
+        var icon = CAT_ICONS[e[0]]||'📍';
+        var pct  = total > 0 ? Math.round(e[1].cost/total*100) : 0;
+        return '<div class="budget-item">'
+            +'<div class="bi-icon-wrap" style="background:'+cl+'22">'+icon+'</div>'
+            +'<div class="bi-info">'
+            +'<div class="bi-name">'+e[0].charAt(0).toUpperCase()+e[0].slice(1)+'</div>'
+            +'<div class="bi-count">'+e[1].count+' stop'+(e[1].count>1?'s':'')+' · '+pct+'% of budget</div>'
+            +'<div class="budget-bar"><div class="budget-bar-fill" style="width:'+pct+'%;background:'+cl+'"></div></div>'
+            +'</div>'
+            +'<div class="bi-val">Rs '+e[1].cost.toFixed(0)+'</div>'
+            +'</div>';
+    }).join('');
+    document.getElementById('budgetSummary').style.display='block';
+    document.getElementById('bs-subtotal').textContent  = 'Rs '+total.toFixed(2);
+    document.getElementById('bs-fee').textContent       = 'Rs '+fee.toFixed(2);
+    document.getElementById('bs-perperson').textContent = 'Rs '+perPerson.toFixed(2)+' (x'+travelers+')';
+    document.getElementById('bs-total').textContent     = 'Rs '+(total+fee).toFixed(2);
+}
+
+// ===== TABS =====
+function showRightTab(id, btn){
+    document.querySelectorAll('.right-tab').forEach(function(b){b.classList.remove('active');});
+    document.querySelectorAll('.right-content').forEach(function(c){c.style.display='none';});
+    btn.classList.add('active');
+    document.getElementById('tab-'+id).style.display = 'block';
+    if(id==='budget') updateBudget();
+}
+
+// ===== BOOK ALL =====
+function bookAllServices(){
+    if(!currentUser){ toast('Please log in to book services','t-error'); setTimeout(function(){location.href='login.html';},1500); return; }
+    var bookable = tripStops.filter(function(s){return s.gigId;});
+    if(!bookable.length){ toast('No bookable services in your trip. Add gigs from RaahiBazar to your trip.','t-error'); return; }
+    var total = bookable.reduce(function(s,stop){return s+stop.cost;},0);
+    document.getElementById('bookAllList').innerHTML = bookable.map(function(s){
+        return '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:.5px solid rgba(255,255,255,.07);font-size:13.5px">'
+            +'<span style="color:rgba(255,255,255,.7)">'+CAT_ICONS[s.type]+' '+s.desc+'</span>'
+            +'<span style="color:#fff;font-weight:500">Rs '+s.cost+'</span>'
+            +'</div>';
+    }).join('');
+    document.getElementById('bookAllTotal').textContent = 'Rs ' + (total * 1.05).toFixed(2);
+    document.getElementById('bookAllModal').classList.add('open');
+}
+
+function confirmBookAll(){
+    var bookable = tripStops.filter(function(s){return s.gigId;});
+    closeModal('bookAllModal');
+    toast('Redirecting to book ' + bookable.length + ' services...','t-info');
+    // Book first one — in future loop through all
+    if(bookable[0]) setTimeout(function(){ location.href='booking.html?id='+bookable[0].gigId; },1000);
+}
+
+function shareTrip(){
+    var dest  = document.getElementById('dest').value||'My Trip';
+    var total = tripStops.reduce(function(s,stop){return s+stop.cost;},0);
+    var text  = 'Check out my trip plan on RaahiBazar!\n'+dest+'\n'+tripStops.length+' stops · Rs '+total.toFixed(0)+' total\n'+window.location.href;
+    if(navigator.share){
+        navigator.share({title:'My Trip Plan — RaahiBazar', text, url:window.location.href});
+    } else {
+        navigator.clipboard.writeText(text).then(function(){ toast('Trip plan copied to clipboard!','t-info'); });
+    }
+}
+
+// ===== GROUP =====
+function createGroup(){
+    if(!currentUser){ toast('Please log in to create a group trip','t-error'); return; }
+    location.href = 'group-trip.html';
+}
+
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+window.addEventListener('click',function(e){
+    if(e.target.classList.contains('modal-overlay')) e.target.classList.remove('open');
+});
+
+function toast(msg, type){
+    var t = document.createElement('div');
+    t.className = 'toast ' + (type||'t-info');
+    t.textContent = msg;
+    document.getElementById('toastWrap').appendChild(t);
+    setTimeout(function(){t.remove();},3500);
+}
+</script>
+
+<script>
+// Show chat button when logged in + show unread count
+(function(){
+    var user = JSON.parse(localStorage.getItem('raahibazar_user') || 'null');
+    if(!user) return;
+    var btn = document.getElementById('messagesNavBtn');
+    if(btn) btn.style.display = 'inline-flex';
+    // Check unread messages every 30 seconds
+    function checkUnread(){
+        fetch((typeof window.BACKEND==='string'?window.BACKEND:((location.protocol==='file:'||/^550\d$/.test(location.port))?'http://localhost:5000':'')) + '/api/chat/unread/' + user.id)
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+            var badge = document.getElementById('unreadBadge');
+            if(!badge) return;
+            if(d.unread > 0){
+                badge.style.display = 'inline-flex';
+                badge.textContent   = d.unread > 9 ? '9+' : d.unread;
+            } else {
+                badge.style.display = 'none';
+            }
+        }).catch(function(){});
+    }
+    checkUnread();
+    setInterval(checkUnread, 30000);
+})();
+</script>
+<script src="js/site-navigation.js"></script>
+</body>
+</html>

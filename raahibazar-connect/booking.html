@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="js/auth-session.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Book Service — RaahiBazar</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌍</text></svg>">
+<style>
+.booking-page{min-height:100vh;background:#f9f5ef;padding-top:66px}
+.booking-layout{max-width:1000px;margin:0 auto;padding:36px 48px 80px;display:grid;grid-template-columns:1fr 360px;gap:28px;align-items:start}
+
+/* LEFT — FORM */
+.booking-form-card{background:#fff;border:.5px solid rgba(15,13,11,.08);border-radius:14px;overflow:hidden}
+.bfc-head{padding:24px 28px;border-bottom:.5px solid rgba(15,13,11,.08);background:linear-gradient(135deg,#1b4d7e,#0d3058)}
+.bfc-head h2{font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:700;color:#fff;margin-bottom:4px}
+.bfc-head p{font-size:13px;color:rgba(255,255,255,.65)}
+.bfc-body{padding:28px}
+
+/* GIG SUMMARY */
+.gig-summary{display:flex;gap:14px;padding:16px;background:#f9f5ef;border-radius:10px;margin-bottom:24px;border:.5px solid rgba(15,13,11,.08)}
+.gs-icon{width:56px;height:56px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;color:#fff;flex-shrink:0}
+.gs-info{flex:1;min-width:0}
+.gs-title{font-size:15px;font-weight:600;color:#0f0d0b;margin-bottom:3px}
+.gs-meta{font-size:13px;color:#6b5f55}
+.gs-price{font-size:18px;font-weight:700;color:#0f0d0b;white-space:nowrap}
+
+/* FORM */
+.form-group{margin-bottom:18px}
+.form-label{display:block;font-size:13px;font-weight:500;color:#2e2720;margin-bottom:7px}
+.form-label .req{color:#a03c32}
+.form-input,.form-select,.form-textarea{width:100%;padding:11px 15px;border:1.5px solid rgba(15,13,11,.13);border-radius:9px;font-size:14px;color:#0f0d0b;background:#fff;font-family:'Outfit',sans-serif;transition:all .2s;outline:none}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:#1b4d7e;box-shadow:0 0 0 3px rgba(27,77,126,.07)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-hint{font-size:12px;color:#6b5f55;margin-top:5px}
+.field-error{font-size:12px;color:#a03c32;margin-top:4px;display:none}
+.field-error.show{display:block}
+
+/* PAYMENT METHOD */
+.payment-methods{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.pm-option{position:relative}
+.pm-option input{position:absolute;opacity:0}
+.pm-label{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1.5px solid rgba(15,13,11,.12);border-radius:9px;cursor:pointer;transition:all .2s;background:#fff}
+.pm-label:hover{border-color:#1b4d7e}
+.pm-icon{font-size:22px;flex-shrink:0}
+.pm-name{font-size:13.5px;font-weight:500;color:#2e2720}
+.pm-desc{font-size:11.5px;color:#6b5f55}
+.pm-option input:checked+.pm-label{border-color:#1b4d7e;background:rgba(27,77,126,.04);box-shadow:0 0 0 3px rgba(27,77,126,.07)}
+
+/* RIGHT — SUMMARY */
+.booking-summary{background:#fff;border:.5px solid rgba(15,13,11,.08);border-radius:14px;padding:24px;position:sticky;top:90px}
+.bs-title{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.8px;color:#6b5f55;margin-bottom:16px}
+.bs-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:.5px solid rgba(15,13,11,.07);font-size:13.5px}
+.bs-row:last-child{border-bottom:none}
+.bs-label{color:#6b5f55}
+.bs-value{font-weight:500;color:#0f0d0b}
+.bs-total{font-size:16px;font-weight:700;color:#0f0d0b;padding-top:12px;margin-top:4px}
+.bs-fee{color:#2e6e45;font-size:12px}
+.bs-earn{color:#2e6e45;font-size:12px;font-weight:500}
+.bs-divider{height:.5px;background:rgba(15,13,11,.08);margin:12px 0}
+
+/* GUARANTEES */
+.guarantees{margin-top:18px;display:flex;flex-direction:column;gap:8px}
+.guarantee-item{display:flex;align-items:center;gap:9px;font-size:12.5px;color:#6b5f55}
+.gi-icon{font-size:15px;flex-shrink:0}
+
+/* SUBMIT BUTTON */
+.book-submit{width:100%;padding:14px;background:#1b4d7e;color:#fff;border:none;border-radius:9px;font-size:15px;font-weight:600;cursor:pointer;font-family:'Outfit',sans-serif;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:18px}
+.book-submit:hover{background:#133d66;transform:translateY(-1px)}
+.book-submit:disabled{background:#8aaac8;cursor:not-allowed;transform:none}
+.book-submit .spinner{width:18px;height:18px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:none}
+.book-submit.loading .btn-text{display:none}
+.book-submit.loading .spinner{display:block}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* SUCCESS STATE */
+.success-state{display:none;text-align:center;padding:48px 32px}
+.success-state.show{display:block}
+.success-icon-big{font-size:72px;margin-bottom:16px}
+.success-title{font-family:'Cormorant Garamond',serif;font-size:32px;font-weight:700;color:#0f0d0b;margin-bottom:8px}
+.success-sub{font-size:15px;color:#6b5f55;line-height:1.7;margin-bottom:24px;max-width:420px;margin-left:auto;margin-right:auto}
+.booking-ref{background:#f9f5ef;border:.5px solid rgba(15,13,11,.1);border-radius:10px;padding:16px;margin-bottom:24px;font-family:monospace;font-size:16px;font-weight:700;color:#1b4d7e;letter-spacing:2px}
+.success-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+/* ALERTS */
+.alert{padding:12px 16px;border-radius:9px;font-size:13.5px;margin-bottom:16px;display:none;align-items:center;gap:9px}
+.alert.show{display:flex}
+.alert-error{background:rgba(160,60,50,.07);border:.5px solid rgba(160,60,50,.3);color:#a03c32}
+.alert-info{background:rgba(27,77,126,.06);border:.5px solid rgba(27,77,126,.25);color:#1b4d7e}
+
+/* LOGIN PROMPT */
+.login-prompt{background:rgba(27,77,126,.05);border:.5px solid rgba(27,77,126,.2);border-radius:10px;padding:20px;text-align:center;margin-bottom:20px}
+.login-prompt h3{font-size:16px;font-weight:600;color:#0f0d0b;margin-bottom:6px}
+.login-prompt p{font-size:13.5px;color:#6b5f55;margin-bottom:14px}
+
+@media(max-width:768px){
+    .booking-layout{grid-template-columns:1fr;padding:20px}
+    .booking-summary{position:static}
+    .form-row{grid-template-columns:1fr}
+    .payment-methods{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<nav style="position:fixed;top:0;left:0;right:0;z-index:1000;height:66px;display:flex;align-items:center;justify-content:space-between;padding:0 48px;background:rgba(249,245,239,.95);backdrop-filter:blur(18px);border-bottom:.5px solid rgba(15,13,11,.08)">
+    <a href="index.html" style="font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:700;color:#1b4d7e;text-decoration:none">RaahiBazar</a>
+    <div style="display:flex;gap:10px">
+        <a href="gigs.html" style="padding:8px 16px;border:1px solid rgba(15,13,11,.14);color:#2e2720;border-radius:8px;font-size:13px;text-decoration:none">Browse Gigs</a>
+        <a href="dashboard.html" style="padding:8px 16px;background:#1b4d7e;color:#fff;border-radius:8px;font-size:13px;text-decoration:none">My Profile</a>
+    </div>
+</nav>
+
+<div class="booking-page">
+    <div class="booking-layout">
+
+        <!-- LEFT -->
+        <div>
+            <!-- SUCCESS STATE -->
+            <div class="success-state" id="successState">
+                <div class="success-icon-big">⏳</div>
+                <div class="success-title">Request Sent!</div>
+                <div class="success-sub" id="successMsg">Your booking request has been submitted. The provider will review and accept within 24 hours. <strong>Payment will only be required after they accept.</strong></div>
+                <div class="booking-ref" id="bookingRef">RHK-XXXXXXXX</div>
+                <!-- Payment section shown after provider approves -->
+                <div id="paymentSection" style="display:none;margin-bottom:24px">
+                    <div style="background:rgba(46,110,69,.07);border:.5px solid rgba(46,110,69,.25);border-radius:10px;padding:16px;margin-bottom:16px;font-size:14px;color:#2e6e45;font-weight:500">
+                        ✅ Provider accepted your request! Please complete payment to confirm your booking.
+                    </div>
+                    <button onclick="proceedToPayment()" style="width:100%;padding:14px;background:#2e6e45;color:#fff;border:none;border-radius:9px;font-size:15px;font-weight:600;cursor:pointer;font-family:'Outfit',sans-serif">
+                        💳 Complete Payment Now
+                    </button>
+                </div>
+                <div class="success-actions">
+                    <a href="my-bookings.html" class="btn btn-peak btn-lg" style="display:inline-flex;align-items:center;gap:8px;padding:12px 24px;background:#1b4d7e;color:#fff;border-radius:9px;font-size:14px;font-weight:500;text-decoration:none">View My Bookings</a>
+                    <a href="gigs.html" class="btn btn-ghost btn-lg" style="display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border:1.5px solid rgba(15,13,11,.14);color:#2e2720;border-radius:9px;font-size:14px;text-decoration:none">Browse More Gigs</a>
+                </div>
+            </div>
+
+            <!-- BOOKING FORM -->
+            <div class="booking-form-card" id="bookingFormCard">
+                <div class="bfc-head">
+                    <h2>Complete Your Booking</h2>
+                    <p>Fill in the details below to confirm your reservation</p>
+                </div>
+                <div class="bfc-body">
+
+                    <!-- GIG SUMMARY -->
+                    <div class="gig-summary" id="gigSummary">
+                        <div class="gs-icon" id="gsIcon" style="background:#1b4d7e">?</div>
+                        <div class="gs-info">
+                            <div class="gs-title" id="gsTitle">Loading...</div>
+                            <div class="gs-meta" id="gsMeta">Loading...</div>
+                        </div>
+                        <div class="gs-price" id="gsPrice">Rs 0</div>
+                    </div>
+
+                    <!-- LOGIN CHECK -->
+                    <div class="login-prompt" id="loginPrompt" style="display:none">
+                        <h3>Please log in to book</h3>
+                        <p>You need a RaahiBazar account to make a booking</p>
+                        <a href="login.html" style="display:inline-block;padding:10px 24px;background:#1b4d7e;color:#fff;border-radius:8px;font-size:14px;font-weight:500;text-decoration:none;margin-right:8px">Log In</a>
+                        <a href="register.html" style="display:inline-block;padding:10px 24px;border:1.5px solid rgba(15,13,11,.14);color:#2e2720;border-radius:8px;font-size:14px;text-decoration:none">Register Free</a>
+                    </div>
+
+                    <!-- ALERT -->
+                    <div class="alert alert-error" id="bookingError">
+                        <span>Error message</span>
+                    </div>
+
+                    <!-- FORM -->
+                    <div id="bookingForm">
+                        <!-- DATES -->
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Check In / Start Date <span class="req">*</span></label>
+                                <input class="form-input" type="date" id="checkIn" onchange="calcTotal()">
+                                <div class="field-error" id="checkInError">Please select a date</div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Check Out / End Date</label>
+                                <input class="form-input" type="date" id="checkOut" onchange="calcTotal()">
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Number of Nights / Days <span class="req">*</span></label>
+                                <input class="form-input" type="number" id="nights" value="1" min="1" max="365" oninput="calcTotal()">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Number of Guests <span class="req">*</span></label>
+                                <select class="form-select" id="guests">
+                                    <option value="1">1 Guest</option>
+                                    <option value="2">2 Guests</option>
+                                    <option value="3">3 Guests</option>
+                                    <option value="4">4 Guests</option>
+                                    <option value="5">5 Guests</option>
+                                    <option value="6">6+ Guests</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- CONTACT -->
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Your Full Name <span class="req">*</span></label>
+                                <input class="form-input" type="text" id="bookName" placeholder="Ahmad Khan">
+                                <div class="field-error" id="nameError">Please enter your name</div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Phone Number <span class="req">*</span></label>
+                                <input class="form-input" type="tel" id="bookPhone" placeholder="+92 300 1234567">
+                                <div class="field-error" id="phoneError">Please enter your phone</div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Special Requests <span style="color:#6b5f55;font-weight:400">(optional)</span></label>
+                            <textarea class="form-textarea" id="specialRequests" rows="3" placeholder="Any special requirements, preferences, dietary needs, accessibility needs..."></textarea>
+                            <div class="form-hint">Providers will do their best to accommodate special requests</div>
+                        </div>
+
+                        <div class="form-group" id="discountRequestGroup" style="display:none">
+                            <button type="button" class="btn btn-ghost" id="askDiscountButton" onclick="toggleDiscountOffer()">Ask for Discount</button>
+                            <div id="discountOfferGroup" style="display:none;margin-top:12px">
+                                <label class="form-label" for="discountOffer">Your proposed total price (PKR)</label>
+                                <input class="form-input" type="number" id="discountOffer" min="1" step="0.01" placeholder="Enter the total you are offering">
+                                <div class="form-hint">The provider will accept or decline your offer. You will pay only after the provider approves the booking.</div>
+                            </div>
+                        </div>
+
+                        <!-- PAYMENT METHOD -->
+                        <div class="form-group">
+                            <label class="form-label">Payment Method <span class="req">*</span></label>
+                            <div class="payment-methods">
+                                <div class="pm-option">
+                                    <input type="radio" name="payment" id="pm-safepay" value="safepay" checked>
+                                    <label class="pm-label" for="pm-safepay">
+                                        <span class="pm-icon">🔒</span>
+                                        <div><div class="pm-name">Safepay Checkout</div><div class="pm-desc">Card, wallet — secure escrow</div></div>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TERMS -->
+                        <div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:16px">
+                            <input type="checkbox" id="agreeTerms" style="margin-top:3px;accent-color:#1b4d7e;width:15px;height:15px;flex-shrink:0;cursor:pointer">
+                            <label for="agreeTerms" style="font-size:12.5px;color:#6b5f55;cursor:pointer;line-height:1.55">
+                                I agree to RaahiBazar's <a href="#" style="color:#1b4d7e">Terms of Service</a> and <a href="#" style="color:#1b4d7e">Cancellation Policy</a>. RaahiBazar's 5% fee is deducted from the provider's payout.
+                            </label>
+                        </div>
+
+                        <button class="book-submit" id="submitBtn" onclick="submitBooking()">
+                            <span class="btn-text">Send Booking Request</span>
+                            <div class="spinner"></div>
+                        </button>
+                        <div style="text-align:center;font-size:12px;color:#6b5f55;margin-top:10px">Payment is only required <strong>after</strong> the provider accepts your request.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT — SUMMARY -->
+        <div class="booking-summary">
+            <div class="bs-title">Booking Summary</div>
+
+            <div class="bs-row">
+                <span class="bs-label">Service</span>
+                <span class="bs-value" id="sum-title" style="text-align:right;max-width:180px">Loading...</span>
+            </div>
+            <div class="bs-row">
+                <span class="bs-label">Location</span>
+                <span class="bs-value" id="sum-location">...</span>
+            </div>
+            <div class="bs-row">
+                <span class="bs-label">Category</span>
+                <span class="bs-value" id="sum-category">...</span>
+            </div>
+            <div class="bs-row">
+                <span class="bs-label">Price per unit</span>
+                <span class="bs-value" id="sum-unitprice">Rs 0</span>
+            </div>
+            <div class="bs-row">
+                <span class="bs-label">Duration</span>
+                <span class="bs-value" id="sum-nights">1 night</span>
+            </div>
+            <div class="bs-row">
+                <span class="bs-label">Guests</span>
+                <span class="bs-value" id="sum-guests">1 guest</span>
+            </div>
+
+            <div class="bs-divider"></div>
+
+            <div class="bs-row">
+                <span class="bs-label">Subtotal</span>
+                <span class="bs-value" id="sum-subtotal">Rs 0</span>
+            </div>
+            <div class="bs-row">
+                <span class="bs-label">Platform fee (5%, from provider payout)</span>
+                <span class="bs-value" id="sum-fee">Rs 0</span>
+            </div>
+            <div class="bs-row bs-total">
+                <span>Total</span>
+                <span id="sum-total">Rs 0</span>
+            </div>
+            <div style="font-size:12px;color:#2e6e45;margin-top:6px;text-align:center">
+                Provider receives after fee: <strong id="sum-earn">Rs 0</strong>
+            </div>
+
+            <div class="bs-divider"></div>
+
+            <div class="guarantees">
+                <div class="guarantee-item"><span class="gi-icon">🔒</span>Secure booking — buyer protection</div>
+                <div class="guarantee-item"><span class="gi-icon">✅</span>Verified provider</div>
+                <div class="guarantee-item"><span class="gi-icon">💸</span>Only 5% platform fee</div>
+                <div class="guarantee-item"><span class="gi-icon">🔄</span>Free cancellation policy</div>
+                <div class="guarantee-item"><span class="gi-icon">📞</span>24/7 customer support</div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script src="js/payments.js"></script>
+<script>
+var BACKEND = ((location.protocol==='file:'||/^550\d$/.test(location.port))?'http://localhost:5000':'');
+var currentGig = null;
+var currentUser = JSON.parse(localStorage.getItem('raahibazar_user') || 'null');
+var discountOfferActive = false;
+
+// ===== LOAD GIG FROM URL =====
+async function loadGig(){
+    var params = new URLSearchParams(window.location.search);
+    var gigId  = params.get('id');
+
+    if(!gigId){
+        window.location.href = 'gigs.html';
+        return;
+    }
+
+    // Check login
+    if(!currentUser){
+        document.getElementById('loginPrompt').style.display = 'block';
+        document.getElementById('bookingForm').style.display = 'none';
+        // Save return URL
+        sessionStorage.setItem('RaahiBazar_return_to', 'booking.html?id=' + gigId);
+    } else {
+        // Pre-fill name and phone from user profile
+        var nameEl  = document.getElementById('bookName');
+        var phoneEl = document.getElementById('bookPhone');
+        if(nameEl  && currentUser.name)  nameEl.value  = currentUser.name;
+        if(phoneEl && currentUser.phone) phoneEl.value = currentUser.phone;
+    }
+
+    try {
+        var res  = await fetch(BACKEND + '/api/gigs/' + gigId);
+        var data = await res.json();
+        if(!data.success){
+            showError('Gig not found. Please go back and try again.');
+            return;
+        }
+        currentGig = data.gig;
+        renderGigSummary(currentGig);
+        document.getElementById('discountRequestGroup').style.display =
+            currentGig.accept_discount_requests ? 'block' : 'none';
+        calcTotal();
+        setMinDate();
+    } catch(e){
+        showError('Cannot connect to server. Make sure Flask is running on port 5000.');
+    }
+}
+
+// ===== RENDER GIG SUMMARY =====
+var CL = {hotel:'#1b4d7e',guide:'#c8882a',transport:'#2e6e45',homestay:'#a03c32',worker:'#be8c14',food:'#6040a0',other:'#888'};
+var LB = {hotel:'Hotel',guide:'Guide',transport:'Transport',homestay:'HomeStay',worker:'Worker',food:'Food',other:'Other'};
+
+function renderGigSummary(gig){
+    var cl = CL[gig.category] || '#1b4d7e';
+    var lb = LB[gig.category] || gig.category || 'Other';
+
+    document.getElementById('gsIcon').style.background = cl;
+    document.getElementById('gsIcon').textContent      = lb.charAt(0);
+    document.getElementById('gsTitle').textContent     = gig.title;
+    var locationLabel = [gig.area, gig.city, gig.province, 'Pakistan'].filter(Boolean).join(', ');
+    document.getElementById('gsMeta').textContent      = locationLabel + ' — ' + gig.category;
+    var gigSym = 'Rs ';
+    document.getElementById('gsPrice').textContent     = gigSym + gig.price + ' ' + gig.price_unit;
+
+    document.getElementById('sum-title').textContent    = gig.title;
+    document.getElementById('sum-location').textContent = locationLabel;
+    document.getElementById('sum-category').textContent = lb;
+    document.getElementById('sum-unitprice').textContent = gigSym + gig.price + ' ' + gig.price_unit;
+
+    document.title = 'Book ' + gig.title + ' — RaahiBazar';
+}
+
+function toggleDiscountOffer(){
+    discountOfferActive = !discountOfferActive;
+    document.getElementById('discountOfferGroup').style.display = discountOfferActive ? 'block' : 'none';
+    document.getElementById('askDiscountButton').textContent =
+        discountOfferActive ? 'Cancel Discount Request' : 'Ask for Discount';
+    document.getElementById('discountOffer').required = discountOfferActive;
+}
+
+// ===== SET MIN DATE TO TOMORROW =====
+function setMinDate(){
+    var tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    var minDate = tomorrow.toISOString().split('T')[0];
+    document.getElementById('checkIn').min  = minDate;
+    document.getElementById('checkOut').min = minDate;
+    document.getElementById('checkIn').value = minDate;
+}
+
+// ===== CALCULATE TOTAL =====
+function calcTotal(){
+    if(!currentGig) return;
+    var nights   = parseInt(document.getElementById('nights').value) || 1;
+    var guests   = parseInt(document.getElementById('guests').value) || 1;
+    var subtotal = currentGig.price * nights;
+    var fee      = +(subtotal * 0.05).toFixed(2);
+    var total    = subtotal;
+    var earn     = +(subtotal - fee).toFixed(2);
+
+    var sym2 = 'Rs ';
+    document.getElementById('sum-nights').textContent   = nights + ' ' + (currentGig.price_unit || 'night').replace('per ','');
+    document.getElementById('sum-guests').textContent   = guests + ' guest' + (guests > 1 ? 's' : '');
+    document.getElementById('sum-subtotal').textContent = sym2 + subtotal.toFixed(2);
+    document.getElementById('sum-fee').textContent      = sym2 + fee;
+    document.getElementById('sum-total').textContent    = sym2 + total.toFixed(2);
+    document.getElementById('sum-earn').textContent     = sym2 + earn.toFixed(2);
+}
+
+// ===== SHOW ERROR =====
+function showError(msg){
+    var el = document.getElementById('bookingError');
+    el.querySelector('span').textContent = msg;
+    el.classList.add('show');
+    setTimeout(function(){ el.classList.remove('show'); }, 5000);
+}
+
+// ===== SUBMIT BOOKING =====
+var pendingBookingId = null;
+var pendingPaymentMethod = null;
+
+async function submitBooking(){
+    if(!currentUser){
+        window.location.href = 'login.html';
+        return;
+    }
+    if(!currentGig){
+        showError('Gig not loaded. Please refresh the page.');
+        return;
+    }
+
+    // Validate
+    var name    = document.getElementById('bookName').value.trim();
+    var phone   = document.getElementById('bookPhone').value.trim();
+    var checkin = document.getElementById('checkIn').value;
+    var nights  = parseInt(document.getElementById('nights').value) || 1;
+    var terms   = document.getElementById('agreeTerms').checked;
+    var payment = document.querySelector('input[name="payment"]:checked').value;
+
+    var valid = true;
+    if(!name){  document.getElementById('nameError').classList.add('show');    valid = false; }
+    else        document.getElementById('nameError').classList.remove('show');
+    if(!phone){ document.getElementById('phoneError').classList.add('show');   valid = false; }
+    else        document.getElementById('phoneError').classList.remove('show');
+    if(!checkin){document.getElementById('checkInError').classList.add('show');valid = false; }
+    else         document.getElementById('checkInError').classList.remove('show');
+    if(!terms){
+        showError('Please agree to the Terms of Service to continue.');
+        valid = false;
+    }
+    if(!valid) return;
+
+    // Calculate prices
+    var subtotal = currentGig.price * nights;
+    var requestedPrice = null;
+    if(discountOfferActive){
+        requestedPrice = parseFloat(document.getElementById('discountOffer').value);
+        if(!requestedPrice || requestedPrice <= 0 || requestedPrice >= subtotal){
+            showError('Your proposed total must be below the listed price and greater than zero.');
+            return;
+        }
+    }
+
+    // Get checkout date
+    var checkoutDate = document.getElementById('checkOut').value;
+    if(!checkoutDate){
+        var d = new Date(checkin);
+        d.setDate(d.getDate() + nights);
+        checkoutDate = d.toISOString().split('T')[0];
+    }
+
+    var payload = {
+        gig_id:           currentGig.id,
+        customer_id:      currentUser.id,
+        check_in:         checkin,
+        check_out:        checkoutDate,
+        guests:           parseInt(document.getElementById('guests').value),
+        duration:         nights,
+        total_price:      subtotal,
+        discount_requested_price: requestedPrice,
+        payment_method:   payment,
+        special_requests: document.getElementById('specialRequests').value.trim(),
+        customer_name:    name,
+        customer_phone:   phone
+    };
+
+    // Loading
+    var btn = document.getElementById('submitBtn');
+    btn.classList.add('loading');
+    btn.disabled = true;
+
+    try {
+        // Always create the booking request first (status = pending_approval)
+        var res  = await fetch(BACKEND + '/api/bookings', {
+            method:  'POST',
+            headers: {'Content-Type': 'application/json'},
+            body:    JSON.stringify(payload)
+        });
+        var data = await res.json();
+
+        if(data.success){
+            var ref = 'RHK-' + data.booking.id.substring(0,8).toUpperCase();
+            pendingBookingId     = data.booking.id;
+            pendingPaymentMethod = payment;
+
+            document.getElementById('bookingRef').textContent = ref;
+            document.getElementById('bookingFormCard').style.display = 'none';
+            document.getElementById('successState').classList.add('show');
+
+            // Save to local storage
+            var myBookings = JSON.parse(localStorage.getItem('RaahiBazar_bookings') || '[]');
+            myBookings.unshift(data.booking);
+            localStorage.setItem('RaahiBazar_bookings', JSON.stringify(myBookings));
+            window.scrollTo({top:0, behavior:'smooth'});
+        } else {
+            showError(data.error || 'Booking failed. Please try again.');
+        }
+
+    } catch(e){
+        showError(e.message || 'Cannot connect to server. Make sure Flask is running on port 5000.');
+    }
+
+    btn.classList.remove('loading');
+    btn.disabled = false;
+}
+
+// Called when customer clicks "Complete Payment Now" after provider approval
+async function proceedToPayment(){
+    if(!pendingBookingId){ window.location.href='my-bookings.html'; return; }
+    if(!window.RaahiPayments){ showError('Payment module not loaded. Refresh the page.'); return; }
+    try {
+        await RaahiPayments.continuePayment(pendingBookingId);
+    } catch(error) {
+        showError(error.message || 'Could not start Safepay checkout.');
+    }
+}
+
+document.querySelectorAll('input[name="payment"]').forEach(function(el){
+    el.addEventListener('change', function(){
+        var lbl = document.querySelector('#submitBtn .btn-text');
+        if (lbl) lbl.textContent = 'Send Booking Request';
+    });
+});
+
+// ===== WIRE UP INPUTS =====
+document.getElementById('nights').addEventListener('input', calcTotal);
+document.getElementById('guests').addEventListener('change', calcTotal);
+
+// ===== LOAD ON START =====
+window.addEventListener('DOMContentLoaded', loadGig);
+</script>
+
+<script>
+// Show chat button when logged in + show unread count
+(function(){
+    var user = JSON.parse(localStorage.getItem('raahibazar_user') || 'null');
+    if(!user) return;
+    var btn = document.getElementById('messagesNavBtn');
+    if(btn) btn.style.display = 'inline-flex';
+    // Check unread messages every 30 seconds
+    function checkUnread(){
+        fetch((typeof window.BACKEND==='string'?window.BACKEND:((location.protocol==='file:'||/^550\d$/.test(location.port))?'http://localhost:5000':'')) + '/api/chat/unread/' + user.id)
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+            var badge = document.getElementById('unreadBadge');
+            if(!badge) return;
+            if(d.unread > 0){
+                badge.style.display = 'inline-flex';
+                badge.textContent   = d.unread > 9 ? '9+' : d.unread;
+            } else {
+                badge.style.display = 'none';
+            }
+        }).catch(function(){});
+    }
+    checkUnread();
+    setInterval(checkUnread, 30000);
+})();
+</script>
+<script>
+window.addEventListener('DOMContentLoaded',function(){
+    var el=document.getElementById('navCurrencySelector');
+    if(el&&typeof buildCurrencySelector==='function') el.innerHTML=buildCurrencySelector();
+});
+</script>
+
+<script>
+// Auto load user avatar on every page
+(function(){
+    var user = JSON.parse(localStorage.getItem('raahibazar_user')||'null');
+    if(!user||!user.avatar_url) return;
+    window.addEventListener('DOMContentLoaded', function(){
+        document.querySelectorAll('#navAvatar,.user-avatar,.profile-avatar,.dash-avatar').forEach(function(el){
+            if(el.tagName==='IMG'){ el.src=user.avatar_url; }
+            else {
+                el.style.backgroundImage='url('+user.avatar_url+')';
+                el.style.backgroundSize='cover';
+                el.style.backgroundPosition='center';
+                el.textContent='';
+            }
+        });
+    });
+})();
+</script>
+<script src="js/site-navigation.js"></script>
+</body>
+</html>

@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="js/auth-session.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Join RaahiBazar — Create Account</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌍</text></svg>">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.auth-page{min-height:100vh;display:grid;grid-template-columns:1fr 1fr}
+.auth-left{background:linear-gradient(160deg,var(--peak,#1b4d7e) 0%,#0d3058 100%);padding:60px 52px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.auth-left::before{content:'';position:absolute;top:-100px;right:-100px;width:400px;height:400px;border-radius:50%;background:rgba(255,255,255,.04)}
+.auth-brand{position:relative;z-index:1}
+.auth-logo{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:700;color:#fff;display:flex;align-items:center;gap:10px;margin-bottom:36px;text-decoration:none}
+.auth-logo span{color:#e8a84a}
+.auth-logo-icon{width:36px;height:36px;background:rgba(255,255,255,.15);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px}
+.auth-tagline{font-family:'Cormorant Garamond',serif;font-size:38px;font-weight:700;color:#fff;line-height:1.15;margin-bottom:14px}
+.auth-tagline em{color:#e8a84a;font-style:italic}
+.auth-desc{font-size:15px;color:rgba(255,255,255,.6);line-height:1.7;font-weight:300;margin-bottom:24px}
+.auth-perks{list-style:none}
+.auth-perks li{display:flex;align-items:center;gap:10px;font-size:13.5px;color:rgba(255,255,255,.75);padding:7px 0;border-bottom:.5px solid rgba(255,255,255,.07)}
+.auth-perks li:last-child{border-bottom:none}
+.perk-icon{font-size:16px;width:24px;text-align:center}
+.auth-stats{display:flex;gap:20px;padding-top:24px;border-top:.5px solid rgba(255,255,255,.1);position:relative;z-index:1;flex-wrap:wrap}
+.as-item{text-align:center}
+.as-num{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:700;color:#fff}
+.as-label{font-size:11px;color:rgba(255,255,255,.45);margin-top:2px}
+.auth-right{background:#f9f5ef;display:flex;align-items:flex-start;justify-content:center;padding:40px 52px;overflow-y:auto}
+.auth-form-wrap{width:100%;max-width:420px;padding-top:20px}
+.auth-form-wrap h1, .auth-form-wrap h2{font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:700;color:#0f0d0b;margin-bottom:6px;margin-top:0}
+.auth-form-wrap>p{font-size:14px;color:#6b5f55;margin-bottom:20px}
+.auth-form-wrap>p a{color:#1b4d7e;font-weight:500}
+.social-row{display:flex;flex-direction:column;gap:9px;margin-bottom:16px}
+.social-btn{display:flex;align-items:center;justify-content:center;gap:10px;padding:11px 20px;border:1px solid rgba(15,13,11,.14);border-radius:9px;font-size:14px;font-weight:500;cursor:pointer;background:#fff;color:#2e2720;font-family:'Outfit',sans-serif;transition:all .2s;text-decoration:none}
+.social-btn:hover{background:#f2ebe0}
+.social-icon{font-size:18px}
+.divider{display:flex;align-items:center;gap:12px;margin:14px 0}
+.divider::before,.divider::after{content:'';flex:1;height:.5px;background:rgba(15,13,11,.14)}
+.divider span{font-size:12px;color:#6b5f55}
+
+/* USER TYPE SELECTOR */
+.user-type-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+.ut-option{position:relative}
+.ut-option input{position:absolute;opacity:0;width:0;height:0}
+.ut-label{display:flex;flex-direction:column;align-items:center;padding:16px 10px;border:1.5px solid rgba(15,13,11,.14);border-radius:10px;cursor:pointer;transition:all .2s;text-align:center;background:#fff}
+.ut-label:hover{border-color:#1b4d7e;background:rgba(27,77,126,.02)}
+.ut-icon{font-size:26px;margin-bottom:6px}
+.ut-name{font-size:13.5px;font-weight:600;color:#2e2720}
+.ut-desc{font-size:11.5px;color:#6b5f55;margin-top:3px;line-height:1.4}
+.ut-option input:checked + .ut-label{border-color:#1b4d7e;background:rgba(27,77,126,.05);box-shadow:0 0 0 3px rgba(27,77,126,.08)}
+
+/* FORM */
+.form-group{margin-bottom:14px}
+.form-label{display:block;font-size:13px;font-weight:500;color:#2e2720;margin-bottom:6px}
+.required{color:#a03c32;margin-left:2px}
+.form-input,.form-select{width:100%;padding:11px 15px;border:1.5px solid rgba(15,13,11,.14);border-radius:9px;font-size:14px;color:#0f0d0b;background:#fff;font-family:'Outfit',sans-serif;transition:all .2s;outline:none}
+.form-input:focus,.form-select:focus{border-color:#1b4d7e;box-shadow:0 0 0 3px rgba(27,77,126,.08)}
+.form-input.error{border-color:#a03c32}
+.form-input.success{border-color:#2e6e45}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.input-wrap{position:relative}
+.input-icon{position:absolute;right:13px;top:50%;transform:translateY(-50%);font-size:16px;cursor:pointer;color:#6b5f55}
+.field-error{font-size:12px;color:#a03c32;margin-top:4px;display:none}
+.field-error.show{display:block}
+.field-hint{font-size:12px;color:#6b5f55;margin-top:4px}
+.password-strength{height:3px;border-radius:2px;margin-top:6px;transition:all .3s;background:#e0e0e0}
+.ps-weak{background:#a03c32;width:33%}
+.ps-medium{background:#c8882a;width:66%}
+.ps-strong{background:#2e6e45;width:100%}
+.ps-label{font-size:11px;margin-top:3px}
+
+/* TERMS */
+.terms-row{display:flex;align-items:flex-start;gap:10px;margin-bottom:16px}
+.terms-row input{margin-top:3px;accent-color:#1b4d7e;width:15px;height:15px;flex-shrink:0;cursor:pointer}
+.terms-row label{font-size:12.5px;color:#6b5f55;cursor:pointer;line-height:1.55}
+.terms-row label a{color:#1b4d7e}
+
+/* SUBMIT */
+.auth-submit{width:100%;padding:13px;background:#1b4d7e;color:#fff;border:none;border-radius:9px;font-size:15px;font-weight:500;cursor:pointer;font-family:'Outfit',sans-serif;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px}
+.auth-submit:hover{background:#133d66;transform:translateY(-1px)}
+.auth-submit:disabled{background:#8aaac8;cursor:not-allowed;transform:none}
+.auth-submit .spinner{width:18px;height:18px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:none}
+.auth-submit.loading .btn-text{display:none}
+.auth-submit.loading .spinner{display:block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.auth-switch{text-align:center;margin-top:14px;font-size:13.5px;color:#6b5f55}
+.auth-switch a{color:#1b4d7e;font-weight:500}
+.auth-error{background:rgba(160,60,50,.07);border:.5px solid rgba(160,60,50,.3);border-radius:9px;padding:12px 16px;font-size:13.5px;color:#a03c32;margin-bottom:16px;display:none;align-items:center;gap:9px}
+.auth-error.show{display:flex}
+.auth-success{background:rgba(46,110,69,.07);border:.5px solid rgba(46,110,69,.3);border-radius:9px;padding:12px 16px;font-size:13.5px;color:#2e6e45;margin-bottom:16px;display:none;align-items:center;gap:9px}
+.auth-success.show{display:flex}
+@media(max-width:768px){.auth-page{grid-template-columns:1fr}.auth-left{display:none}.auth-right{padding:90px 20px 40px}.form-row{grid-template-columns:1fr}}
+</style>
+<meta name="description" content="Create a free RaahiBazar account to book or offer trusted services across Pakistan.">
+</head>
+<body>
+
+<nav style="position:fixed;top:0;left:0;right:0;z-index:1000;height:60px;display:flex;align-items:center;justify-content:space-between;padding:0 32px;background:rgba(249,245,239,.95);backdrop-filter:blur(18px);border-bottom:.5px solid rgba(15,13,11,.08)">
+  <a href="index.html" style="font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:700;color:#1b4d7e;text-decoration:none">🌍 Raahi<span style="color:#c8882a">PK</span></a>
+  <a href="login.html" style="padding:8px 18px;border:1px solid rgba(15,13,11,.14);color:#2e2720;border-radius:8px;font-size:13.5px;font-weight:500;text-decoration:none;background:#fff">Log In</a>
+</nav>
+
+<div class="auth-page">
+
+  <!-- LEFT -->
+  <div class="auth-left">
+    <div class="auth-brand">
+      <a href="index.html" class="auth-logo"><div class="auth-logo-icon">🌍</div>Raahi<span>Bazar</span></a>
+      <div class="auth-tagline">Join <em>RaahiBazar</em> —<br>Pakistan's local services<br>marketplace</div>
+      <p class="auth-desc">Connect with trusted providers across Pakistan. Book stays, guides, transport and local services in one place.</p>
+      <ul class="auth-perks">
+        <li><span class="perk-icon">🆓</span>Free to join — no hidden fees ever</li>
+        <li><span class="perk-icon">🔒</span>Secure payments with buyer protection</li>
+        <li><span class="perk-icon">⭐</span>Review-ranked providers you can trust</li>
+        <li><span class="perk-icon">💰</span>Simple pricing in Pakistani Rupees</li>
+        <li><span class="perk-icon">💬</span>Chat directly with providers before booking</li>
+        <li><span class="perk-icon">📱</span>Only 5% platform fee per booking</li>
+      </ul>
+    </div>
+    <div class="auth-stats">
+      <div class="as-item"><div class="as-num">150K+</div><div class="as-label">Happy Customers</div></div>
+      <div class="as-item"><div class="as-num">3,500+</div><div class="as-label">Providers</div></div>
+      <div class="as-item"><div class="as-num">PK</div><div class="as-label">Pakistan-wide</div></div>
+      <div class="as-item"><div class="as-num">4.9★</div><div class="as-label">Avg Rating</div></div>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="auth-right">
+    <div class="auth-form-wrap">
+      <h1>Create your account</h1>
+      <p>Already have an account? <a href="login.html">Log in here →</a></p>
+
+      <div class="auth-error" id="authError"><span>⚠️</span><span id="authErrorMsg"></span></div>
+      <div class="auth-success" id="authSuccess"><span>✅</span><span id="authSuccessMsg"></span></div>
+
+      <!-- ACCOUNT TYPE -->
+      <div style="font-size:13px;font-weight:500;color:#2e2720;margin-bottom:10px">I want to:</div>
+      <div class="user-type-grid">
+        <div class="ut-option">
+          <input type="radio" name="userType" id="ut-customer" value="customer" checked>
+          <label class="ut-label" for="ut-customer">
+            <span class="ut-icon">✈️</span>
+            <span class="ut-name">Book Services</span>
+            <span class="ut-desc">I am a customer looking to book hotels, guides, workers</span>
+          </label>
+        </div>
+        <div class="ut-option">
+          <input type="radio" name="userType" id="ut-provider" value="provider">
+          <label class="ut-label" for="ut-provider">
+            <span class="ut-icon">🤝</span>
+            <span class="ut-name">Offer Services</span>
+            <span class="ut-desc">I am a provider wanting to list my hotel, guide, or skills</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="divider"><span>register with email</span></div>
+
+      <!-- FORM -->
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">First Name <span class="required">*</span></label>
+          <input class="form-input" type="text" id="regFname" placeholder="Ahmad" autocomplete="given-name">
+          <div class="field-error" id="fnameError">First name is required</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Last Name</label>
+          <input class="form-input" type="text" id="regLname" placeholder="Khan" autocomplete="family-name">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Email Address <span class="required">*</span></label>
+        <input class="form-input" type="email" id="regEmail" placeholder="you@example.com" autocomplete="email" oninput="checkEmailExists(this.value)">
+        <div class="field-error" id="emailError">Please enter a valid email</div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Phone Number</label>
+        <input class="form-input" type="tel" id="regPhone" placeholder="+92 300 1234567" autocomplete="tel">
+        <div class="field-hint">Optional — used for booking confirmations</div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Country</label>
+          <input type="hidden" id="regCountry" value="Pakistan">
+          <div class="form-input" aria-readonly="true">🇵🇰 Pakistan</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Province / Territory</label>
+          <select class="form-select" id="regProvince"></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">City / Town</label>
+          <input class="form-input" type="text" id="regCity" list="regCityOptions" placeholder="Lahore">
+          <datalist id="regCityOptions"></datalist>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Area / Locality</label>
+          <input class="form-input" type="text" id="regArea" list="regAreaOptions" placeholder="Gulberg, Clifton, F-7">
+          <datalist id="regAreaOptions"></datalist>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Password <span class="required">*</span></label>
+        <div class="input-wrap">
+          <input class="form-input" type="password" id="regPassword" placeholder="Min. 6 characters" oninput="checkPasswordStrength(this.value)" autocomplete="new-password">
+          <span class="input-icon" onclick="togglePassword('regPassword', this)">👁️</span>
+        </div>
+        <div class="password-strength" id="passwordStrength"></div>
+        <div class="ps-label" id="strengthLabel"></div>
+        <div class="field-error" id="passwordError">Password must be at least 6 characters</div>
+      </div>
+
+      <div class="terms-row">
+        <input type="checkbox" id="terms">
+        <label for="terms">I agree to RaahiBazar's <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>. I confirm all services I post will be legal and ethical.</label>
+      </div>
+
+      <button class="auth-submit" id="registerBtn" onclick="doRegister()">
+        <span class="btn-text">Create Account →</span>
+        <div class="spinner"></div>
+      </button>
+
+      <div class="auth-switch">Already have an account? <a href="login.html">Log in</a></div>
+
+    </div>
+  </div>
+</div>
+
+<script src="js/main.js" charset="UTF-8"></script>
+<script src="js/pakistan-locations.js"></script>
+<script>
+const BACKEND = ((location.protocol==='file:'||/^550\d$/.test(location.port))?'http://localhost:5000':'');
+let emailCheckTimer = null;
+initPakistanLocationFields('regProvince', 'regCity', 'regCityOptions', 'regArea', 'regAreaOptions');
+
+function showError(msg){
+  document.getElementById('authError').classList.add('show');
+  document.getElementById('authErrorMsg').textContent = msg;
+  document.getElementById('authSuccess').classList.remove('show');
+}
+function showSuccess(msg){
+  document.getElementById('authSuccess').classList.add('show');
+  document.getElementById('authSuccessMsg').textContent = msg;
+  document.getElementById('authError').classList.remove('show');
+}
+function hideMessages(){
+  document.getElementById('authError').classList.remove('show');
+  document.getElementById('authSuccess').classList.remove('show');
+}
+function togglePassword(id, icon){
+  const inp = document.getElementById(id);
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+  icon.textContent = inp.type === 'password' ? '👁️' : '🙈';
+}
+function setLoading(loading){
+  const btn = document.getElementById('registerBtn');
+  btn.classList.toggle('loading', loading);
+  btn.disabled = loading;
+}
+
+function checkPasswordStrength(pass){
+  const bar   = document.getElementById('passwordStrength');
+  const label = document.getElementById('strengthLabel');
+  if(!pass){ bar.className='password-strength'; label.textContent=''; return; }
+  const hasUpper  = /[A-Z]/.test(pass);
+  const hasNumber = /[0-9]/.test(pass);
+  const hasSymbol = /[^a-zA-Z0-9]/.test(pass);
+  const score     = (pass.length >= 8 ? 1 : 0) + (hasUpper ? 1 : 0) + (hasNumber ? 1 : 0) + (hasSymbol ? 1 : 0);
+  if(score <= 1){ bar.className='password-strength ps-weak'; label.textContent='Weak'; label.style.color='#a03c32'; }
+  else if(score <= 2){ bar.className='password-strength ps-medium'; label.textContent='Medium'; label.style.color='#c8882a'; }
+  else{ bar.className='password-strength ps-strong'; label.textContent='Strong'; label.style.color='#2e6e45'; }
+}
+
+function checkEmailExists(email){
+  clearTimeout(emailCheckTimer);
+  if(!email || !email.includes('@')) return;
+  emailCheckTimer = setTimeout(async () => {
+    try {
+      const res  = await fetch(`${BACKEND}/api/auth/check-email`, {
+        method:  'POST',
+        headers: {'Content-Type':'application/json'},
+        body:    JSON.stringify({email})
+      });
+      const data = await res.json();
+      if(data.exists){
+        document.getElementById('regEmail').classList.add('error');
+        document.getElementById('emailError').textContent = 'This email is already registered. Log in instead.';
+        document.getElementById('emailError').classList.add('show');
+      } else {
+        document.getElementById('regEmail').classList.remove('error');
+        document.getElementById('regEmail').classList.add('success');
+        document.getElementById('emailError').classList.remove('show');
+      }
+    } catch(e){}
+  }, 600);
+}
+
+async function doRegister(){
+  hideMessages();
+
+  const fname    = document.getElementById('regFname').value.trim();
+  const lname    = document.getElementById('regLname').value.trim();
+  const email    = document.getElementById('regEmail').value.trim();
+  const phone    = document.getElementById('regPhone').value.trim();
+  const country  = document.getElementById('regCountry').value;
+  const province = document.getElementById('regProvince').value;
+  const city     = document.getElementById('regCity').value.trim();
+  const area     = document.getElementById('regArea').value.trim();
+  const password = document.getElementById('regPassword').value;
+  const terms    = document.getElementById('terms').checked;
+  const userType = document.querySelector('input[name="userType"]:checked')?.value || 'customer';
+
+  // Validate
+  let valid = true;
+  if(!fname){
+    document.getElementById('fnameError').classList.add('show');
+    document.getElementById('regFname').classList.add('error');
+    valid = false;
+  } else {
+    document.getElementById('fnameError').classList.remove('show');
+    document.getElementById('regFname').classList.remove('error');
+  }
+  if(!email || !email.includes('@')){
+    document.getElementById('emailError').textContent = 'Please enter a valid email';
+    document.getElementById('emailError').classList.add('show');
+    document.getElementById('regEmail').classList.add('error');
+    valid = false;
+  }
+  if(!password || password.length < 6){
+    document.getElementById('passwordError').classList.add('show');
+    document.getElementById('regPassword').classList.add('error');
+    valid = false;
+  } else {
+    document.getElementById('passwordError').classList.remove('show');
+  }
+  if(!terms){
+    showError('Please agree to the Terms of Service to continue.');
+    valid = false;
+  }
+  if(!valid) return;
+
+  setLoading(true);
+
+  try {
+    const res  = await fetch(`${BACKEND}/api/auth/register`, {
+      method:  'POST',
+      headers: {'Content-Type': 'application/json'},
+      body:    JSON.stringify({
+        name:      `${fname} ${lname}`.trim(),
+        email,
+        password,
+        phone,
+        country,
+        province,
+        city,
+        area,
+        user_type: userType
+      })
+    });
+    const data = await res.json();
+
+    if(data.success){
+      // Save user to localStorage
+      localStorage.setItem('raahibazar_user', JSON.stringify(data.user));
+      showSuccess(data.message || 'Account created! Welcome to RaahiBazar!');
+
+      // Redirect based on type
+      setTimeout(() => {
+        if(userType === 'provider'){
+          window.location.href = 'profile.html';
+        } else {
+          window.location.href = 'index.html';
+        }
+      }, 1500);
+
+    } else {
+      showError(data.error || 'Registration failed. Please try again.');
+    }
+
+  } catch(e){
+    showError('Cannot connect to server. Make sure Flask is running on port 5000.');
+  }
+
+  setLoading(false);
+}
+
+// If already logged in redirect
+const existingUser = JSON.parse(localStorage.getItem('raahibazar_user') || 'null');
+if(existingUser){
+  window.location.href = existingUser.user_type === 'provider' ? 'dashboard.html' : 'index.html';
+}
+</script>
+<script src="js/site-navigation.js"></script>
+</body>
+</html>

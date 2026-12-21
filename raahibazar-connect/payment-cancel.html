@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="js/auth-session.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Payment Cancelled — RaahiBazar</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+body{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f9f5ef;padding:24px}
+.card{max-width:520px;width:100%;background:#fff;border-radius:14px;padding:40px 32px;text-align:center;border:.5px solid rgba(15,13,11,.08)}
+.icon{font-size:64px;margin-bottom:12px}
+h1{font-family:'Cormorant Garamond',serif;font-size:30px;margin-bottom:8px}
+p{color:#6b5f55;font-size:15px;line-height:1.6}
+.btn{display:inline-block;margin:8px;padding:12px 22px;background:#1b4d7e;color:#fff;text-decoration:none;border-radius:9px;font-weight:600}
+.btn-outline{background:#fff;color:#1b4d7e;border:1px solid #1b4d7e}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="icon">❌</div>
+  <h1>Payment cancelled</h1>
+  <p id="statusMsg">Your booking was saved but payment was not completed.</p>
+  <p id="actionHint" style="font-size:13px;margin-top:8px">You can pay again from My Bookings, or cancel this unpaid booking.</p>
+  <div style="margin-top:20px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+    <a href="gigs.html" class="btn btn-outline">Browse gigs</a>
+    <a href="my-bookings.html" class="btn">My bookings</a>
+    <button type="button" class="btn" id="payNowBtn" style="background:#2e6e45;border:none;cursor:pointer;font-family:inherit;display:none">Continue payment</button>
+    <button type="button" class="btn" id="cancelBookingBtn" style="background:#a03c32;border:none;cursor:pointer;font-family:inherit;display:none">Cancel unpaid booking</button>
+  </div>
+</div>
+<script src="js/payments.js"></script>
+<script>
+var BACKEND = (typeof window.BACKEND==='string'?window.BACKEND:((location.protocol==='file:'||/^550\d$/.test(location.port))?'http://localhost:5000':''));
+var params = new URLSearchParams(window.location.search);
+var bookingId = params.get('booking_id');
+sessionStorage.removeItem('pending_booking');
+
+var payBtn = document.getElementById('payNowBtn');
+if(bookingId && payBtn){
+  payBtn.style.display = 'inline-block';
+  payBtn.onclick = async function(){
+    payBtn.disabled = true;
+    payBtn.textContent = 'Loading…';
+    try {
+      if(window.RaahiPayments){
+        await RaahiPayments.continuePayment(bookingId);
+      } else {
+        alert('Payment module failed to load. Refresh the page.');
+      }
+    } catch(e){
+      alert(e.message || 'Payment failed');
+      payBtn.disabled = false;
+      payBtn.textContent = 'Continue payment';
+    }
+  };
+}
+
+var cancelBtn = document.getElementById('cancelBookingBtn');
+if(bookingId && cancelBtn){
+  cancelBtn.style.display = 'inline-block';
+  cancelBtn.onclick = async function(){
+    if(!confirm('Cancel this unpaid booking?')) return;
+    var user = null;
+    try { user = JSON.parse(localStorage.getItem('raahibazar_user')||'null'); } catch(e){}
+    cancelBtn.disabled = true;
+    cancelBtn.textContent = 'Cancelling…';
+    try {
+      var res = await fetch(BACKEND + '/api/bookings/' + bookingId + '/cancel', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({
+          reason: 'Payment cancelled by customer',
+          customer_id: user ? user.id : null,
+          cancelled_by: 'customer'
+        })
+      });
+      var data = await res.json();
+      if(data.success){
+        document.getElementById('statusMsg').textContent = 'Booking cancelled.';
+        document.getElementById('actionHint').textContent = data.message || 'You can browse gigs and book again anytime.';
+        cancelBtn.style.display = 'none';
+      } else {
+        alert(data.error || 'Could not cancel');
+        cancelBtn.disabled = false;
+        cancelBtn.textContent = 'Cancel unpaid booking';
+      }
+    } catch(e){
+      alert('Cannot connect to server. Is Flask running?');
+      cancelBtn.disabled = false;
+      cancelBtn.textContent = 'Cancel unpaid booking';
+    }
+  };
+}
+</script>
+<script src="js/site-navigation.js"></script>
+</body>
+</html>
