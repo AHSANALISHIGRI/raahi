@@ -7,11 +7,11 @@ reviews, messaging, trust features, and a Safepay payment integration.
 
 ## What’s in the repository
 
-- `project1/raahibazar/` — Python Flask API, Supabase integration, background
+- `raahibazar/` — Python Flask API, Supabase integration, background
   booking tasks, static assets, and unit tests.
-- `project1/raahibazar-connect/` — HTML, CSS, and JavaScript frontend served by
+- `raahibazar-connect/` — HTML, CSS, and JavaScript frontend served by
   the Flask app.
-- `project1/raahibazar/database_tables.sql` — database schema and development
+- `raahibazar/database_tables.sql` — database schema and development
   sample data.
 
 ## Requirements
@@ -28,7 +28,7 @@ most local CORS and cookie issues.
    dependencies:
 
    ```powershell
-   Set-Location project1\raahibazar
+   Set-Location raahibazar
    python -m venv .venv
    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
    ```
@@ -85,7 +85,7 @@ origin to `CORS_ALLOWED_ORIGINS` in `.env`, then restart Flask.
 
 ## Run tests
 
-From `project1\raahibazar`:
+From `raahibazar`:
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v

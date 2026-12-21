@@ -1,6 +1,6 @@
-import re, sys
+from pathlib import Path
 
-file = r"c:\Users\ahsan\Desktop\project1\raahibazar-connect\dashboard.html"
+file = Path(__file__).resolve().parent / "raahibazar-connect" / "dashboard.html"
 
 with open(file, "r", encoding="utf-8") as f:
     content = f.read()
