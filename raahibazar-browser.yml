@@ -1,0 +1,21 @@
+
+env:
+  SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+  SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+
+  SECRET_KEY: ${{ secrets.SECRET_KEY }}
+  FLASK_ENV: development
+
+  SAFEPAY_PUBLIC_KEY: ${{ secrets.SAFEPAY_PUBLIC_KEY }}
+  SAFEPAY_SECRET_KEY: ${{ secrets.SAFEPAY_SECRET_KEY }}
+  SAFEPAY_ENV: sandbox
+  SAFEPAY_INTENT: CYBERSOURCE
+
+  FRONTEND_URL: http://127.0.0.1:5500
+  BACKEND_PUBLIC_URL: http://127.0.0.1:5000
+
+  SMTP_HOST: smtp.gmail.com
+  SMTP_PORT: "587"
+  SMTP_USER: ${{ secrets.SMTP_USER }}
+  SMTP_PASS: ${{ secrets.SMTP_PASS }}
+  SMTP_FROM: RaahiBazar
